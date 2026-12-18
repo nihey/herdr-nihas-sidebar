@@ -7,3 +7,5 @@ In All, seed project groups from the configured order and remember unmatched nam
 Delete only hides empty headers. Require explicit confirmation and a fresh snapshot before saving hidden names in per-session local state. Never mutate Herdr or the grouping config from this action.
 
 Tab assignments override workspace labels in the view. Scope them to a named session, tab ID and matching terminal identity. Only explicit commands may write assignments. Keep paths and titles out of saved state.
+
+Use opt-in saved machine labels only. Route reads and focus by profile ID, and attach the native Herdr client to its named session for remote image paste. Isolate the native client’s profile store so it cannot auto-connect unrelated profiles. Preserve the original state environment for the named server and its shells. Keep Ctrl+V free in tmux. Poll hosts independently. Include machine and terminal identity in task selection and scope remote assignments by profile and session. Exclude stale rows from actions and require fresh data on every host before hiding a heading.

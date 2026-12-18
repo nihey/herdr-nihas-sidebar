@@ -1,5 +1,8 @@
 onboarding = false
 
+[keys]
+remote_image_paste = "ctrl+v"
+
 [ui]
 sidebar_start_collapsed = true
 sidebar_collapsed_mode = "hidden"

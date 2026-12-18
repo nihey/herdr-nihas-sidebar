@@ -63,7 +63,29 @@ export function configure(value: unknown = { projects: [] }) {
       aliases.set(key, name);
     }
   }
-  return { aliases, pinned };
+  const localLabel = "localLabel" in value ? value.localLabel : "Local";
+  const machines = "machines" in value ? value.machines : [];
+  if (!Array.isArray(machines)) throw new Error("Expected a machines array");
+  const labels = new Set<string>();
+  for (const name of [localLabel, ...machines]) {
+    if (
+      typeof name !== "string" ||
+      !/^[a-zA-Z0-9][a-zA-Z0-9_. -]{0,11}$/.test(name) ||
+      name !== name.trim()
+    )
+      throw new Error(
+        "Use a short machine label (1–12 letters, numbers, spaces, dots, _ or -).",
+      );
+    if (labels.has(name.toLowerCase()))
+      throw new Error("Repeated machine label: " + name);
+    labels.add(name.toLowerCase());
+  }
+  return {
+    aliases,
+    pinned,
+    localLabel: localLabel as string,
+    machines: machines as string[],
+  };
 }
 
 export function tasks(
@@ -100,6 +122,7 @@ export function tasks(
       return [
         {
           paneId: p.pane_id,
+          terminalId: p.terminal_id,
           tabId: p.tab_id,
           active: p.pane_id === snapshot.focused_pane_id,
           project,
@@ -118,9 +141,17 @@ export function tasks(
     })
     .sort((a, b) => states.indexOf(a.state) - states.indexOf(b.state));
 }
-export type Task = ReturnType<typeof tasks>[number];
+export type Task = ReturnType<typeof tasks>[number] & {
+  machine?: string;
+  offline?: boolean;
+};
+export function taskKey(t: Task) {
+  return JSON.stringify([t.machine, t.paneId, t.terminalId]);
+}
 export function action(task: Task) {
-  return task.state[0] === "blocked" || task.state[0] === "done";
+  return (
+    !task.offline && (task.state[0] === "blocked" || task.state[0] === "done")
+  );
 }
 export function groupsOf(
   items: Task[],

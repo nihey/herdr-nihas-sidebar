@@ -1,9 +1,21 @@
 import { ProjectRemoval } from "./project-removal.mts";
-import { action, field, groupsOf, ink, states, type Task } from "./model.mts";
+import {
+  action,
+  field,
+  groupsOf,
+  ink,
+  states,
+  taskKey,
+  type Task,
+} from "./model.mts";
 export function sidebar(
   source: {
     read: () => Task[];
-    focus: (t: Task) => void;
+    focus: (t: Task) => void | Promise<void>;
+    poll?: (notify: () => void) => void;
+    status?: () => string;
+    verify?: () => Promise<Task[]>;
+    toggleOffline?: () => void;
     pinned?: ReadonlyMap<string, number>;
     hiddenFile?: string;
   },
@@ -30,7 +42,8 @@ export function sidebar(
   let stopped = false;
   let selected = "",
     scroll = 0,
-    issue = "";
+    issue = "",
+    busy = "";
   type Row = {
     key: string;
     text: string;
@@ -40,15 +53,25 @@ export function sidebar(
   };
   let rows: Row[] = [];
 
+  function refresh() {
+    issue = "";
+    if (source.poll) source.poll(read);
+    else read();
+  }
+
   function read() {
+    if (stopped) return;
     try {
+      const previous = new Set(items.filter(action).map((t) => t.project));
       items = source.read();
       removal.refresh(items);
       for (const t of items) projects.set(t.project, t.rank);
-      issue = "";
+      if (needs)
+        for (const t of items.filter(action))
+          if (!previous.has(t.project)) opened.add(t.project);
       if (!initialized && items.length) {
         const current = items.find((t) => t.active);
-        opened.add((current || items[0]).project);
+        expanded.add((current || items[0]).project);
         initialized = true;
       }
     } catch {
@@ -59,6 +82,7 @@ export function sidebar(
   }
 
   function draw() {
+    if (stopped) return;
     const w = stdout.columns,
       h = stdout.rows;
     if (w < 30 || h < 10) {
@@ -68,14 +92,18 @@ export function sidebar(
       return;
     }
     const urgent = items.filter(action);
-    const groups = groupsOf(items, needs, issue ? undefined : projects);
+    const groups = groupsOf(items, needs, projects);
     const folded = !groups.some(
       ([name, tasks]) => tasks.length && opened.has(name),
     );
     const label = (s: string, c = white, bg = slate) =>
       ink(field(s, w), c, false, bg);
     const brand = demo ? " Projects · demo" : " Projects";
-    const total = items.length + (items.length === 1 ? " task  " : " tasks  ");
+    const live = items.filter((t) => !t.offline).length;
+    const total =
+      live !== items.length
+        ? live + "/" + items.length + " live  "
+        : items.length + (items.length === 1 ? " task  " : " tasks  ");
     const all = " All " + items.length + " ",
       attention = " Needs you " + urgent.length + " ";
     const filter = (s: string, on: boolean) =>
@@ -93,7 +121,11 @@ export function sidebar(
           false,
           bar,
         ),
-      label("", muted, dark),
+      label(
+        " " + (busy || source.status?.() || ""),
+        busy ? yellow : muted,
+        dark,
+      ),
     ];
     rows = [];
     for (const [project, tasks] of groups) {
@@ -112,7 +144,7 @@ export function sidebar(
       }
       const matrix = folded && w >= 42 && !needs;
       const badges = states.flatMap((state) => {
-        const n = tasks.filter((t) => t.state === state).length;
+        const n = tasks.filter((t) => !t.offline && t.state === state).length;
         return (matrix && state[0] !== "unknown") ||
           (n && (state[0] === "blocked" || state[0] === "done"))
           ? [{ n, state }]
@@ -146,15 +178,20 @@ export function sidebar(
       });
       if (!open) continue;
       for (const t of tasks) {
-        const active = t.active || t.paneId === selected;
+        const key = taskKey(t);
+        const active = t.active || key === selected;
         const bg = active ? focus : slate;
-        const [, state, icon, tone] = t.state;
+        const [, state, icon, tone] = t.offline
+          ? ["", "Offline", "–", "90a4b3"]
+          : t.state;
         const agent = t.agent.charAt(0).toUpperCase() + t.agent.slice(1);
         const hint = details
           ? state
-          : w >= 39
-            ? field(agent, 10).trimEnd()
-            : "";
+          : t.machine
+            ? t.machine + (t.offline ? " offline" : "")
+            : w >= 39
+              ? field(agent, 10).trimEnd()
+              : "";
         const lead =
           ink(t.active ? "▌  " : "   ", sky, true, bg) +
           ink(icon + " ", tone, true, bg);
@@ -163,18 +200,18 @@ export function sidebar(
           lead +
           ink(
             field(name, w - hint.length - 7),
-            white,
+            t.offline ? tone : white,
             active || action(t),
             bg,
           ) +
           ink(" " + hint + " ", details ? tone : muted, false, bg);
-        rows.push({ key: t.paneId, task: t, text });
+        rows.push({ key, task: t, text });
         if (details)
           rows.push({
-            key: t.paneId,
+            key,
             task: t,
             text: label(
-              "     " + [t.label, agent].filter(Boolean).join(" · "),
+              "     " + [t.machine, t.label, agent].filter(Boolean).join(" · "),
               muted,
               bg,
             ),
@@ -241,14 +278,38 @@ export function sidebar(
     else if (row.project) toggle(row.project);
     else if (row.task) {
       const t = row.task;
-      try {
-        source.focus(t);
-        selected = "";
-        read();
-      } catch {
-        issue = "Task unavailable. Refresh with r.";
-      }
+      if (t.offline) issue = "Machine offline. Retrying…";
+      else void focusTask(t);
     }
+  }
+  async function focusTask(t: Task) {
+    busy = t.machine ? "Opening " + t.machine + "…" : "Opening task…";
+    try {
+      await source.focus(t);
+      selected = "";
+    } catch {
+      issue = "Task unavailable. Refresh with r.";
+    } finally {
+      busy = "";
+      read();
+    }
+  }
+  async function confirmRemoval(key: string, name: string) {
+    busy = "Checking all machines…";
+    draw();
+    let fresh: Task[] | undefined;
+    try {
+      fresh = await source.verify!();
+    } catch {
+      // ProjectRemoval handles a failed read by keeping the group.
+    }
+    if (!stopped && removal.pending === name)
+      removal.handle(key, name, () => {
+        if (!fresh) throw new Error("Unavailable");
+        return fresh;
+      });
+    busy = "";
+    read();
   }
   function filter(on: boolean) {
     needs = on;
@@ -269,6 +330,22 @@ export function sidebar(
   }
   function input(data: string) {
     if (stopped) return;
+    if (busy) {
+      if (
+        removal.pending &&
+        (data === "n" || data === "N" || data === "\x1b")
+      ) {
+        removal.pending = undefined;
+        removal.message = "Group kept.";
+        draw();
+      }
+      return;
+    }
+    issue = "";
+    if (removal.pending && source.verify && (data === "y" || data === "Y")) {
+      void confirmRemoval(data, removal.pending);
+      return;
+    }
     if (
       removal.handle(
         data,
@@ -326,8 +403,13 @@ export function sidebar(
         case "\r":
           activate(rows.find((r) => r.key === selected));
           break;
-        case "r":
+        case "x":
+          if (!source.toggleOffline) return;
+          source.toggleOffline();
           read();
+          return;
+        case "r":
+          refresh();
           return;
         case "\x1b":
           selected = "";
@@ -365,6 +447,7 @@ export function sidebar(
   process.once("SIGTERM", close);
   process.once("SIGINT", close);
   stdout.on("resize", draw);
-  read();
-  const timer = setInterval(read, 2500);
+  if (source.poll) read();
+  refresh();
+  const timer = setInterval(refresh, 2500);
 }

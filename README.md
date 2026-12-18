@@ -3,9 +3,9 @@
 [![Checks](https://github.com/nihey/herdr-sidebar/actions/workflows/checks.yml/badge.svg)](https://github.com/nihey/herdr-sidebar/actions/workflows/checks.yml)
 [![CC0 1.0](https://img.shields.io/badge/CC0-1.0-f7ca18)](LICENSE)
 
-**Find the agent waiting for you.** Group related [Herdr](https://herdr.dev/) workspaces under one project, fold the quiet ones, and jump straight to the next task.
+**Find the agent waiting for you.** Group related [Herdr](https://herdr.dev/) workspaces across computers under one project, fold the quiet ones, and jump straight to the next task.
 
-[Interactive demo](https://nihey.github.io/herdr-sidebar/) · [Quick start](#quick-start) · [Shortcuts](#controls) · [Project groups](#group-related-workspaces) · [Reclassify a tab](#reclassify-a-tab) · [Troubleshooting](#troubleshooting)
+[Interactive demo](https://nihey.github.io/herdr-sidebar/) · [Quick start](#quick-start) · [Shortcuts](#controls) · [Multiple machines](#one-project-across-machines) · [Image paste](#paste-images-into-a-chat) · [Project groups](#group-related-workspaces) · [Reclassify a tab](#reclassify-a-tab) · [Troubleshooting](#troubleshooting)
 
 ## Everyday shortcuts
 
@@ -16,6 +16,8 @@ Click the **left pane** for Projects or the **right pane** for Herdr. **Alt+Left
 | Start a new agent session in a project group | Select a task in the group. Press **Ctrl+B → c**, accept or edit the tab name, then press **Enter**. Run `claude` or `codex` in the new terminal. |
 | Create a new project group                   | Press **Ctrl+B → Shift+N** for a workspace, then **Ctrl+B → Shift+W** to give it a unique name. Press **Enter**.                                  |
 | Group just one existing tab                  | Run `herdr-group --project "Design"` in that tab. A new name creates a group. [Set up the command](#set-up-herdr-group).                          |
+| Switch computers                             | In Projects, select a task on the other machine and press **Enter**. [Connect a machine](#one-project-across-machines).                           |
+| Paste a screenshot                           | In the chat on the right, press **Ctrl+V**. A remote chat may show an image path.                                                                 |
 | Find any terminal or agent                   | In Herdr, press **Ctrl+B → g**, then **/** to search. Use **↑ ↓** and **Enter**.                                                                  |
 | See every task                               | In Projects, click **All**, then press **o** to expand every group. Scroll to see the rest.                                                       |
 | Remove an empty group                        | In Projects, select its **(0)** heading, press **Delete**, then **y**. **n**, **Esc** or **Enter** cancels.                                       |
@@ -37,7 +39,7 @@ cd herdr-sidebar
 node start.mts --demo
 ```
 
-Press **f** to narrow twelve tasks to six. Click **Choose a migration**, or use the arrow keys and **Enter**. Press **q** to exit. Workspace creation and tab assignment require a live session.
+Press **f** to narrow twelve tasks to six. Click **Choose a migration**, or use the arrow keys and **Enter**. Press **x** to simulate Studio going offline and **x** again to restore it. Press **q** to exit. Workspace creation and tab assignment require a live session.
 
 ### Connect to Herdr
 
@@ -50,6 +52,64 @@ node start.mts
 This starts or reattaches the named session `sidebar`. For a separate set of workspaces, run `node start.mts --session work`. The launcher reserves Herdr's `default` session. A fresh session starts in your current directory, so you can run the launcher by absolute path from a project folder.
 
 The launcher uses [herdr.toml](herdr.toml) and a private tmux server with [tmux.conf](tmux.conf). The right side of the tab bar shows the hostname of the machine running the Herdr server. The launcher leaves your existing configuration alone. Avoid sourcing this tmux config in a shared server because it forwards Ctrl+B to Herdr.
+
+### One project across machines
+
+Keep one named Herdr session on each computer. For example, **Desk** can run tests in `orbit-web` while **Studio** builds `orbit-api`. Both jobs appear under **Orbit**. Each machine still owns its processes, files and working directories.
+
+1. On the computer where you open the sidebar, check `herdr machine list`. Use an enabled [Herdr SSH profile](https://herdr.dev/tui/docs/connecting-machines/) for a **named** remote session. To set one up, replace `studio-host` below with a trusted SSH alias. Herdr can prepare the remote server and start the named session during setup.
+
+   ```sh
+   herdr machine add studio-host --label Studio --remote-session work
+   herdr --machine Studio workspace list
+   ```
+
+2. Add the machine labels to your local `config.json`. The example uses the same project rules on both computers. Labels in `machines` must match saved profiles exactly. Use distinct labels of 1–12 characters. Keep SSH addresses and credentials in your private SSH and Herdr settings.
+
+   ```json
+   {
+     "localLabel": "Desk",
+     "machines": ["Studio"],
+     "projects": [{ "name": "Orbit", "labels": ["orbit-web", "orbit-api"] }]
+   }
+   ```
+
+3. Run `node start.mts --session sidebar`. Expand **Orbit**. Click a task or select it and press **Enter**. Wait for the right pane to show the target machine before typing. **Alt+Left** takes you back to Projects. Select a Desk task to return to the local session. Press **d** for compact rows with machine labels.
+
+The launcher starts the named local server if needed, then attaches the right pane with separate client preferences. This keeps Herdr from connecting other saved profiles in the background. Use **Projects** to switch machines. Omitting `machines` keeps the single-computer layout. Add more saved labels to include more computers. To stop showing one, remove its label from the array and restart the launcher. The sidebar leaves the saved profile and running session in place.
+
+**Start another job.** Select a task on the intended computer, then use **Ctrl+B → c**. To create a workspace on Studio from an outer local terminal, use `herdr --machine Studio workspace create --label orbit-api --cwd '~/projects/orbit-api' --focus` with a directory that exists on Studio. Quote a remote path beginning with `~` so the local shell leaves it alone.
+
+**Reclassify a remote tab.** Run [herdr-group](#set-up-herdr-group) on the computer displaying the sidebar. Pass the remote label and the tab ID reported for that computer. The optional `--session` still names the **local** sidebar session.
+
+```sh
+herdr-group --machine Studio --list
+herdr-group --machine Studio w1:t2 --dry-run
+herdr-group --machine Studio w1:t2 --project Orbit
+herdr-group --machine Studio w1:t2 --reset
+```
+
+Omit `--project` and `--dry-run` to assign by the tab's directory on Studio. Matching tab IDs on Desk keep their own assignments. To move the terminal itself, use the [workspace commands](#move-a-running-terminal-to-another-workspace) on its host. Switching machines never moves a process between them.
+
+#### Paste images into a chat
+
+Copy an image or screenshot to your **local desktop clipboard**, focus the chat on the right and press **Ctrl+V** without a prefix. Use a terminal that forwards the keystroke. **Ctrl+Shift+V** usually pastes text.
+
+- **Local chat** — The chat application handles the image as usual.
+- **Remote chat** — Herdr's [native remote client](https://herdr.dev/tui/docs/persistence-remote/) copies the image over SSH and pastes a temporary path on that machine. In Codex you may see the path instead of an image preview. Ask the agent to inspect that file and keep the connection open until it has read it. The chat must be able to read local image files on the remote host.
+
+Pasting an image sends it to the machine you selected. Check the hostname before pasting sensitive material.
+
+#### If a machine disconnects
+
+| What happens                                   | What you see and what to do                                                                                                                                                                        |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SSH or Wi-Fi drops                             | Jobs can continue on a powered, awake host. The sidebar marks its last known tasks **Offline** and skips them in **Needs you**. Other machines stay usable. Network-dependent jobs may still fail. |
+| A worker shuts down                            | Its running processes stop. After boot, start the named Herdr session there and check which jobs need restarting.                                                                                  |
+| The computer displaying the sidebar shuts down | Its local processes stop. Jobs running on other computers can continue. Run the launcher again to reconnect.                                                                                       |
+| A connection returns                           | The sidebar retries automatically. Select a task again to reopen its terminal if needed. **r** requests a refresh.                                                                                 |
+
+The count in **All** includes last-known tasks. Before the first successful read, only the machine status is available. Removal of an empty heading requires a fresh check on every configured machine. If one is unreachable, the heading stays.
 
 ### Set up herdr-group
 
@@ -65,17 +125,17 @@ You can also replace `herdr-group` with `node /absolute/path/to/herdr-sidebar/sr
 
 ## How it works
 
-A **Herdr session** holds workspaces. Each **workspace** has tabs, and each **tab** can contain multiple terminal panes. A **project group** is a sidebar heading that brings related tasks together, even across workspaces in the same session.
+A **Herdr session** holds workspaces. Each **workspace** has tabs, and each **tab** can contain multiple terminal panes. A **project group** is a sidebar heading that brings related tasks together, even across computers.
 
 ```text
 ▾ Orbit (2)                          project group · two panes
   × Choose a migration   Needs input  task title and status
-    orbit-api · Claude               workspace and agent
+    Studio · orbit-api · Claude      machine, workspace and agent
   ◐ Account menu         Working
-    orbit-web · Codex
+    Desk · orbit-web · Codex
 ```
 
-The count includes every pane, including plain shells. The sidebar refreshes every 2.5 seconds. Requests for input come first, followed by reviews, working agents, idle agents, unknown states and shells. **Needs you** shows only requests and reviews. A count like **(2/6)** means two of six tasks need attention.
+The count includes every pane, including plain shells. Every 2.5 seconds the sidebar polls machines independently, skipping any request still in progress. Requests for input come first, followed by reviews, working agents, idle agents, unknown states and shells. **Needs you** shows only requests and reviews. A count like **(2/6)** means two of six tasks need attention.
 
 ## Controls
 
@@ -87,6 +147,7 @@ The count includes every pane, including plain shells. The sidebar refreshes eve
 | **↑ ↓** or **j / k**    | Move between headings and tasks                                                     |
 | **Enter** or **Space**  | Toggle a group or focus a task. Agents focus their pane and shells focus their tab. |
 | **f**                   | Switch between **All** and **Needs you**                                            |
+| **x**                   | In the demo only, disconnect or reconnect Studio                                    |
 | **d**                   | Toggle the workspace and agent detail line                                          |
 | **c / o**               | Collapse or open all groups in this view                                            |
 | **Delete** then **y**   | Remove the selected empty heading after confirmation                                |
@@ -181,15 +242,16 @@ The terminal keeps running. **Moving the last pane closes its old workspace.** L
 
 ## Troubleshooting
 
-- **Missing tasks** — Switch to **All**, press **o**, and scroll. Check `herdr session list` if you launched a different named session. Each sidebar shows one session.
+- **Missing tasks** — Switch to **All**, press **o**, and scroll. Check `herdr session list` if you launched a different named session. Check the profile label and remote session with `herdr machine list`.
 - **Waiting for Herdr** — Check `herdr --version`, the session name and the selected binary. Press **r** to retry.
+- **Offline** — Run `herdr machine status Studio --json` and `herdr --machine Studio workspace list`. Check SSH and confirm the named session is running. Refreshing never starts a stopped remote server.
 - **Unexpected layout** — A running server may retain its original config. Try a fresh named session. If your terminal intercepts Alt combinations, click a pane. Projects needs at least 30 columns and 10 rows. Folded status counts need 42 columns.
 
 ## Local state and privacy
 
-The sidebar reads local snapshot metadata, including terminal titles. It does not capture scrollback or send telemetry. The output of `herdr-group --list` can include private task titles. Use the offline demo for screenshots and keep live output out of issues and commits.
+The sidebar reads snapshot metadata, including terminal titles, locally and over SSH for the profiles you select. It keeps last-known task rows in memory until exit. It does not capture scrollback or send telemetry. The output of `herdr-group --list` can include private task titles. Use the offline demo for screenshots and keep live output out of issues and commits.
 
-Each named session stores preferences under `~/.local/state/herdr-sidebar/<session>/`, or under `$XDG_STATE_HOME` when set. The file `tab-groups.json` holds tab IDs, terminal IDs and assigned project names. The file `hidden-projects.json` holds removed headings. To restore an empty heading, remove its name from that array and restart the sidebar.
+Each named session stores preferences under `~/.local/state/herdr-sidebar/<session>/`, or under `$XDG_STATE_HOME` when set. The file `tab-groups.json` holds tab IDs, terminal IDs and assigned project names. Remote assignments live under `machines/<profile-id>/<remote-session>/tab-groups.json` in the same local directory. The right pane uses a separate client store in `herdr-sidebar/client/` under the state root. The file `hidden-projects.json` in the session directory holds removed headings. To restore an empty heading, remove its name from that array and restart the sidebar.
 
 ## Contributing and license
 

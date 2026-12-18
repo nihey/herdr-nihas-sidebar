@@ -4,6 +4,7 @@ const tasks = [
     "title": "Choose a migration",
     "project": "Orbit",
     "label": "orbit-api",
+    "machine": "Studio",
     "agent": "Codex",
     "state": [
       "blocked",
@@ -19,6 +20,7 @@ const tasks = [
     "title": "Retry timeouts",
     "project": "Orbit",
     "label": "orbit-api",
+    "machine": "Studio",
     "agent": "Claude",
     "state": [
       "done",
@@ -34,6 +36,7 @@ const tasks = [
     "title": "Improve contrast",
     "project": "Orbit",
     "label": "orbit-web",
+    "machine": "Desk",
     "agent": "Claude",
     "state": [
       "done",
@@ -49,6 +52,7 @@ const tasks = [
     "title": "Account menu",
     "project": "Orbit",
     "label": "orbit-web",
+    "machine": "Desk",
     "agent": "Codex",
     "state": [
       "working",
@@ -64,6 +68,7 @@ const tasks = [
     "title": "Pricing page",
     "project": "Orbit",
     "label": "orbit-web",
+    "machine": "Desk",
     "agent": "Codex",
     "state": [
       "idle",
@@ -79,6 +84,7 @@ const tasks = [
     "title": "Local shell",
     "project": "Orbit",
     "label": "orbit-api",
+    "machine": "Studio",
     "agent": "",
     "state": [
       "shell",
@@ -94,6 +100,7 @@ const tasks = [
     "title": "Pick output format",
     "project": "Beacon",
     "label": "beacon-cli",
+    "machine": "Studio",
     "agent": "Claude",
     "state": [
       "blocked",
@@ -109,6 +116,7 @@ const tasks = [
     "title": "Search results",
     "project": "Beacon",
     "label": "beacon",
+    "machine": "Desk",
     "agent": "Codex",
     "state": [
       "done",
@@ -124,6 +132,7 @@ const tasks = [
     "title": "Update help text",
     "project": "Beacon",
     "label": "beacon-cli",
+    "machine": "Studio",
     "agent": "Codex",
     "state": [
       "working",
@@ -139,6 +148,7 @@ const tasks = [
     "title": "Export routes",
     "project": "Atlas",
     "label": "atlas",
+    "machine": "Desk",
     "agent": "Claude",
     "state": [
       "working",
@@ -154,6 +164,7 @@ const tasks = [
     "title": "Map legend",
     "project": "Atlas",
     "label": "atlas",
+    "machine": "Desk",
     "agent": "Codex",
     "state": [
       "idle",
@@ -169,6 +180,7 @@ const tasks = [
     "title": "Release notes",
     "project": "Workshop",
     "label": "workshop",
+    "machine": "Studio",
     "agent": "Codex",
     "state": [
       "done",
@@ -185,19 +197,35 @@ const root = document.querySelector("#screen");
 const list = document.querySelector("#list");
 const all = new Set(["Orbit"]);
 const needs = new Set();
-let filtering = false, details = true, active = tasks.find((t) => t.active).paneId;
-const urgent = (t) => ["blocked", "done"].includes(t.state[0]);
+let filtering = false, details = true, disconnected = false, active = tasks.find((t) => t.active).paneId;
+const offline = (t) => disconnected && t.machine === "Studio";
+const urgent = (t) => !offline(t) && ["blocked", "done"].includes(t.state[0]);
 const groups = () => [
     ...new Set(tasks.filter((t) => !filtering || urgent(t)).map((t) => t.project)),
 ];
 const expanded = () => (filtering ? needs : all);
 function render() {
-    const focused = document.activeElement?.id;
+    const focused = root.contains(document.activeElement)
+        ? document.activeElement?.id
+        : undefined;
     list.replaceChildren();
+    document.querySelector("#needs").textContent =
+        "Needs you " + tasks.filter(urgent).length;
+    document.querySelector("#total").textContent = disconnected
+        ? tasks.filter((t) => !offline(t)).length + "/" + tasks.length + " live"
+        : tasks.length + " tasks";
+    document.querySelector("#connection").textContent = disconnected
+        ? "Studio offline"
+        : "2 machines online";
+    document.querySelector("#toggle").textContent = disconnected
+        ? "Reconnect Studio"
+        : "Disconnect Studio";
     for (const project of groups()) {
         const opened = expanded().has(project);
         const projectRows = tasks.filter((t) => t.project === project);
-        const rows = projectRows.filter((t) => !filtering || urgent(t));
+        const rows = projectRows
+            .filter((t) => !filtering || urgent(t))
+            .sort((a, b) => Number(offline(a)) - Number(offline(b)));
         const button = document.createElement("button");
         button.id = "project-" + project;
         button.className = "project";
@@ -208,7 +236,7 @@ function render() {
             : rows.length;
         button.textContent = (opened ? "▾ " : "▸ ") + project + " (" + count + ")";
         for (const status of ["blocked", "done", "working", "idle", "shell"]) {
-            const matching = rows.filter((t) => t.state[0] === status);
+            const matching = rows.filter((t) => !offline(t) && t.state[0] === status);
             if (!matching.length ||
                 (!expanded().size && !filtering ? false : !urgent(matching[0])))
                 continue;
@@ -231,30 +259,37 @@ function render() {
             const b = document.createElement("button");
             b.id = task.paneId;
             b.className = "row";
-            b.setAttribute("aria-pressed", String(active === task.paneId));
-            const [_, state, icon, tone] = task.state;
+            b.disabled = offline(task);
+            b.setAttribute("aria-pressed", String(!b.disabled && active === task.paneId));
+            const [_, state, icon, tone] = b.disabled
+                ? ["", "Offline", "–", "b6cbd7"]
+                : task.state;
             const symbol = document.createElement("span"), title = document.createElement("span"), hint = document.createElement("span");
             symbol.style.color = hint.style.color = "#" + tone;
             symbol.textContent = icon;
             title.textContent = task.title;
-            hint.textContent = details ? state : task.agent;
+            hint.textContent = details
+                ? state
+                : task.machine + (b.disabled ? " offline" : "");
             b.append(symbol, title, hint);
             if (details) {
                 const info = document.createElement("small");
-                info.textContent = [task.label, task.agent].filter(Boolean).join(" · ");
+                info.textContent = [task.machine, task.label, task.agent]
+                    .filter(Boolean)
+                    .join(" · ");
                 b.append(info);
             }
             b.onclick = () => {
                 active = task.paneId;
                 render();
                 document.querySelector("#result").textContent =
-                    "Focused in demo · " + task.title;
+                    task.machine + " · " + task.title;
             };
             list.append(b);
         }
     }
     if (focused)
-        document.getElementById(focused)?.focus({ preventScroll: true });
+        (document.getElementById(focused) ?? root).focus({ preventScroll: true });
     document
         .querySelector("#all")
         .setAttribute("aria-pressed", String(!filtering));
@@ -273,6 +308,16 @@ function filter(value) {
     render();
 }
 const actions = {
+    x: () => {
+        disconnected = !disconnected;
+        document.querySelector("#result").textContent = disconnected
+            ? "Desk jobs are still available."
+            : "Studio reconnected.";
+        if (filtering)
+            filter(true);
+        else
+            render();
+    },
     f: () => filter(!filtering),
     d: () => {
         details = !details;

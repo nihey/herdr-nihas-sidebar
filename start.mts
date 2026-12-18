@@ -3,8 +3,13 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { join, resolve } from "node:path";
-import { configure } from "./src/model.mts";
-import { sessionName } from "./src/session.mts";
+import { configure, taskKey } from "./src/model.mts";
+import {
+  clientArgs,
+  ensureLocalServer,
+  savedMachines,
+  sessionName,
+} from "./src/machines.mts";
 
 async function start() {
   const { values } = parseArgs({
@@ -29,11 +34,24 @@ async function start() {
     const { sidebar } = await import("./src/sidebar.mts");
     const { demo } = await import("./src/demo.mts");
     const items = demo();
+    let offline = false;
     sidebar(
       {
-        read: () => items,
+        read: () =>
+          items
+            .map((t) => ({ ...t, offline: offline && t.machine === "Studio" }))
+            .sort((a, b) => Number(a.offline) - Number(b.offline)),
+        status: () =>
+          offline
+            ? "Studio offline · x reconnect"
+            : "Desk + Studio · x disconnect Studio",
+        toggleOffline() {
+          offline = !offline;
+          if (offline)
+            for (const t of items) if (t.machine === "Studio") t.active = false;
+        },
         focus: (selected) => {
-          for (const t of items) t.active = t === selected;
+          for (const t of items) t.active = taskKey(t) === taskKey(selected);
         },
       },
       true,
@@ -45,8 +63,10 @@ async function start() {
   const file = values.config
     ? resolve(values.config)
     : join(root, "config.json");
-  if (values.config || existsSync(file))
-    configure(JSON.parse(readFileSync(file, "utf8")));
+  const config =
+    values.config || existsSync(file)
+      ? configure(JSON.parse(readFileSync(file, "utf8")))
+      : configure();
   const env = { ...process.env };
   const herdr = env.HERDR_BIN_PATH || "herdr";
   // Never route commands via the launching pane's inherited socket.
@@ -55,6 +75,9 @@ async function start() {
       delete env[k];
   env.HERDR_CONFIG_PATH = join(root, "herdr.toml");
   execFileSync(herdr, ["config", "check"], { env, stdio: "pipe" });
+  savedMachines(herdr, config.machines, env);
+  execFileSync("tmux", ["-V"], { env, stdio: "pipe" });
+  await ensureLocalServer(herdr, session, env);
   const base = [
     "-L",
     "herdr-sidebar-" + randomUUID(),
@@ -76,11 +99,11 @@ async function start() {
     String(Math.max(110, process.stdout.columns)),
     "-y",
     String(Math.max(24, process.stdout.rows)),
-    herdr,
-    "--session",
-    session,
+    ...clientArgs(herdr, session),
   ).trim();
   try {
+    if (config.machines.length)
+      tmux("set-option", "-p", "-t", right, "remain-on-exit", "on");
     tmux(
       "split-window",
       "-d",

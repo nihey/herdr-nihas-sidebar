@@ -1,4 +1,5 @@
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
+import { promisify } from "node:util";
 import {
   configure,
   focusArgs,
@@ -8,46 +9,69 @@ import {
 } from "./model.mts";
 import { statePath } from "./state.mts";
 import { tabGroups } from "./tab-groups.mts";
+import { type Profile, sessionName } from "./machines.mts";
+export { sessionName };
+const execute = promisify(execFile);
 
-export function sessionName(name: string) {
-  if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/.test(name) || name === "default")
-    throw new Error(
-      "Use a named session (1–48 letters, numbers, _ or -, starting with a letter or number). The default session is reserved.",
-    );
-  return name;
+export function sessionFile(local: string, remote?: Profile) {
+  const parts = remote
+    ? ["machines", remote.id, sessionName(remote.session)]
+    : [];
+  return statePath(
+    "herdr-sidebar",
+    sessionName(local),
+    ...parts,
+    "tab-groups.json",
+  );
 }
+
 export function liveSession(
   herdr: string,
   name: string,
   config: ReturnType<typeof configure>,
+  remote?: Profile,
 ) {
-  const groupFile = statePath(
-    "herdr-sidebar",
-    sessionName(name),
-    "tab-groups.json",
-  );
+  const groupFile = sessionFile(name, remote);
   const env = { ...process.env };
   for (const key of Object.keys(env))
     if (key.startsWith("HERDR_")) delete env[key];
-  const run = (args: string[]) =>
-    execFileSync(herdr, ["--session", name, ...args], {
-      env,
-      encoding: "utf8",
-      timeout: 3000,
-      maxBuffer: 16 * 1024 * 1024,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-  const snapshot = (): Snapshot =>
-    JSON.parse(run(["api", "snapshot"])).result.snapshot;
+  const prefix = remote
+    ? ["--machine", remote.id]
+    : ["--session", sessionName(name)];
+  const opts = {
+    env,
+    encoding: "utf8",
+    timeout: remote ? 10000 : 3000,
+    maxBuffer: 16 * 1024 * 1024,
+    killSignal: "SIGKILL",
+  } as const;
+  const snapshotArgs = [...prefix, "api", "snapshot"];
+  function parse(raw: string): Snapshot {
+    const s: Snapshot = JSON.parse(raw).result.snapshot;
+    if (
+      !Array.isArray(s.panes) ||
+      !Array.isArray(s.tabs) ||
+      !Array.isArray(s.workspaces)
+    )
+      throw new Error("Invalid Herdr snapshot");
+    return s;
+  }
+  const snapshot = () =>
+    parse(
+      execFileSync(herdr, snapshotArgs, {
+        ...opts,
+        stdio: ["ignore", "pipe", "pipe"],
+      }),
+    );
   return {
     groupFile,
     snapshot,
-    read: () => {
-      const current = snapshot();
+    async read() {
+      const current = parse((await execute(herdr, snapshotArgs, opts)).stdout);
       return tasks(current, config, tabGroups(groupFile, current.panes));
     },
-    focus: (task: Task) => {
-      run(focusArgs(task));
+    async focus(task: Task) {
+      await execute(herdr, [...prefix, ...focusArgs(task)], opts);
     },
   };
 }

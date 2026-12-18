@@ -18,7 +18,7 @@ type Context = {
 
 export function groupCommand(
   usage: string,
-  connect: (session?: string, config?: string) => Context,
+  connect: (session?: string, config?: string, machine?: string) => Context,
   args = process.argv.slice(2),
 ) {
   const { values, positionals } = parseArgs({
@@ -33,13 +33,14 @@ export function groupCommand(
       help: { type: "boolean", short: "h" },
       session: { type: "string" },
       config: { type: "string" },
+      machine: { type: "string" },
     },
   });
   if (values.help)
     return [
       usage + " [TAB_ID] [--project NAME | --reset] [--dry-run]",
       usage + " --list",
-      "Omit the ID inside the target tab. Use --tab ID to specify it explicitly.",
+      "Omit the ID inside a local tab. For --machine LABEL, pass a tab ID or --list.",
       "By default the nearest matching directory determines the group for the whole tab.",
       "--project sets a group by name. --reset restores workspace grouping.",
     ].join("\n");
@@ -58,6 +59,7 @@ export function groupCommand(
   const { file, panes, tasks, match, current } = connect(
     values.session,
     values.config,
+    values.machine,
   );
   const saved = tabGroups(file, panes, true);
   const byTab = Map.groupBy(panes, (p) => p.tab_id);

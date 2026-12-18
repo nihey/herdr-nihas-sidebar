@@ -1,7 +1,7 @@
-import { configure, tasks, type Snapshot } from "./model.mts";
+import { configure, tasks, type Task, type Snapshot } from "./model.mts";
 
 // This fixture also exercises the real snapshot conversion and ordering.
-export function demo() {
+export function demo(): Task[] {
   const config = configure({
     projects: [
       { name: "Orbit", labels: ["orbit-api", "orbit-web"] },
@@ -43,5 +43,10 @@ export function demo() {
       terminal_title_stripped: title,
     });
   }
-  return tasks(snapshot, config);
+  return tasks(snapshot, config).map((task) => ({
+    ...task,
+    machine: ["orbit-api", "beacon-cli", "workshop"].includes(task.label)
+      ? "Studio"
+      : "Desk",
+  }));
 }

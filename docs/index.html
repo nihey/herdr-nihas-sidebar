@@ -6,7 +6,7 @@
     <title>Herdr Sidebar · A project view for your terminal</title>
     <meta
       name="description"
-      content="Group your Herdr workspaces by project and find the agents waiting for you. Try the interactive sidebar, then run it locally with Node and tmux."
+      content="Group Herdr workspaces across machines by project and find the agents waiting for you. Try the interactive sidebar, then run it locally with Node and tmux."
     />
     <link rel="canonical" href="https://nihey.github.io/herdr-sidebar/" />
     <meta property="og:title" content="Herdr Sidebar" />
@@ -34,29 +34,35 @@
           <p class="overline">A PROJECT VIEW FOR HERDR</p>
           <h1>Which task<br />needs <em>you?</em></h1>
           <p>
-            Fold your workspaces into projects. See requests for input first,
-            then finished work ready for review.
+            Group work from multiple machines by project. See who needs input,
+            review finished work and jump into the right terminal.
           </p>
           <div class="actions">
             <a class="primary" href="#start">Run locally ↓</a
             ><a href="https://youtu.be/XpQGn39kf2Q">Watch 46s ↗</a>
           </div>
           <p class="note">
-            Try <b>Needs you</b> in the demo. Click a project name to fold it.
+            Try <b>Needs you</b>, then disconnect Studio to see which tasks are
+            still reachable on Desk.
           </p>
         </div>
         <div class="sample">
           <div
             id="screen"
+            tabindex="-1"
             role="region"
             aria-label="Interactive sidebar with sample projects"
           >
             <div class="bar">
-              <strong>Projects</strong> <span>12 tasks</span>
+              <strong>Projects</strong> <span id="total">12 tasks</span>
             </div>
             <div class="filters">
               <button id="all">All 12</button
               ><button id="needs">Needs you 6</button>
+            </div>
+            <div class="connection">
+              <span id="connection">2 machines online</span>
+              <button data-key="x" id="toggle">Disconnect Studio</button>
             </div>
             <div id="list">
               <noscript
@@ -73,7 +79,7 @@
             </div>
           </div>
           <div id="result" role="status">
-            Interactive demo · fictional workspaces
+            Interactive demo · fictional machines
           </div>
         </div>
       </section>

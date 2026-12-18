@@ -1,30 +1,65 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import {
+  clientArgs,
+  machinePool,
+  savedMachines,
+  type Machine,
+} from "./machines.mts";
 import { configure } from "./model.mts";
 import { statePath } from "./state.mts";
 import { liveSession, sessionName } from "./session.mts";
 import { sidebar } from "./sidebar.mts";
+
 const [herdr, name, file, right] = process.argv.slice(2);
 const config = existsSync(file)
   ? configure(JSON.parse(readFileSync(file, "utf8")))
   : configure();
-const session = liveSession(herdr, name, config);
+const remotes = savedMachines(herdr, config.machines);
+const tmux = (...args: string[]) =>
+  execFileSync("tmux", args, {
+    encoding: "utf8",
+    timeout: 2000,
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
+
+let displayed = config.localLabel;
+const machines: Machine[] = [undefined, ...remotes].map((remote) => {
+  const session = liveSession(herdr, name, config, remote);
+  const label = remote?.label ?? config.localLabel;
+  return {
+    label,
+    read: session.read,
+    async focus(task) {
+      await session.focus(task);
+      // Only replace the client in the launcher's private pane. Each Herdr
+      // server keeps its terminals and jobs alive across client switches.
+      if (
+        displayed !== label ||
+        tmux("display-message", "-p", "-t", right, "#{pane_dead}") === "1"
+      ) {
+        tmux(
+          "respawn-pane",
+          "-k",
+          "-t",
+          right,
+          ...clientArgs(herdr, name, remote),
+        );
+        displayed = label;
+      }
+      tmux("select-pane", "-t", right);
+    },
+  };
+});
 sidebar(
   {
+    ...machinePool(machines),
     pinned: config.pinned,
     hiddenFile: statePath(
       "herdr-sidebar",
       sessionName(name),
       "hidden-projects.json",
     ),
-    read: session.read,
-    focus(task) {
-      session.focus(task);
-      execFileSync("tmux", ["select-pane", "-t", right], {
-        timeout: 2000,
-        stdio: "ignore",
-      });
-    },
   },
   false,
 );

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Group jobs across saved Herdr machines by project. Show each task’s machine, switch clients on selection and preserve native image paste with Ctrl+V.
+- Keep unreachable tasks offline until their machine reconnects. Try the disconnect simulation in either demo.
+- Scope remote tab assignments by profile and named session with `herdr-group --machine LABEL`.
+
 - Show the server hostname on the right side of the Herdr tab bar.
 - Show fictional projects and terminal output in the walkthrough and video.
 - Keep empty project headings in All. Select an empty heading and confirm with Delete then y to hide it across restarts.
