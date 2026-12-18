@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a native [Herdr App layout](herdr-sidebar/RECIPE.md) with project groups across machines, live filters, per-project terminal creation and compact rows.
+
 - Fix project **+** clicks and the **+** shortcut for Herdr workspace IDs containing letters.
 
 - Distinguish missing Codex windows from sign-in and connectivity issues. Keep recent readings during short outages and press **r** to retry.

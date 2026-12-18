@@ -5,7 +5,40 @@
 
 **Find the agent waiting for you.** Group related [Herdr](https://herdr.dev/) workspaces across computers under one project, fold the quiet ones, and jump straight to the next task.
 
+**Using the desktop app?** Install the [Herdr App layout](#herdr-app-layout). For Herdr TUI in a terminal, follow the [tmux quick start](#quick-start). Each version works with its own sessions.
+
 [Interactive demo](https://nihey.github.io/herdr-sidebar/) · [Quick start](#quick-start) · [Shortcuts](#controls) · [Running and limits](#running-agents-and-quota-remaining) · [Multiple machines](#one-project-across-machines) · [Image paste](#paste-images-into-a-chat) · [Project groups](#group-related-workspaces) · [Reclassify a tab](#reclassify-a-tab) · [Troubleshooting](#troubleshooting)
+
+## Herdr App layout
+
+[![Herdr Sidebar in the desktop app with fictional projects, a migration question and a benchmark](herdr-sidebar/preview.png)](herdr-sidebar/RECIPE.md)
+
+The [desktop layout](herdr-sidebar/) adds a Projects column to [Herdr App](https://herdr.dev/download/). It works directly with the app’s spaces, tabs and connected machines. The desktop mod needs no Node.js, tmux, API keys or external helpers.
+
+Open Herdr App once. Ask your coding agent to install the layout alongside your current one.
+
+> Read `~/.config/herdr-app/AGENTS.md`, then review and install the layout at https://github.com/nihey/herdr-sidebar/tree/main/herdr-sidebar in its own slot. Preserve my existing layouts and key bindings.
+
+To install manually, review the [recipe and files](herdr-sidebar/RECIPE.md). From the root of this checkout on Linux or macOS, run the following with Herdr App open. The commands stop if either name is taken.
+
+```sh
+(
+  set -eu
+  app=${HERDR_APP_HOME:-"$HOME/.config/herdr-app"}
+  test -d "$app/layouts" && test -d "$app/mods" || exit 1
+  test ! -e "$app/layouts/herdr-sidebar.json"
+  mkdir "$app/mods/herdr-sidebar"
+  cp herdr-sidebar/mods/herdr-sidebar/* "$app/mods/herdr-sidebar/"
+  herdr-app check "$app/mods/herdr-sidebar"
+  cp -n herdr-sidebar/layouts/herdr-sidebar.json "$app/layouts/"
+  herdr-app do layout.switch --name herdr-sidebar
+  herdr-app status
+)
+```
+
+Click **New space**, then rename it with **Shift+F2** on Linux. Spaces with the same name share a heading across machines. Select a row to focus that exact terminal. Click **+** beside a project to open another shell there. Hover first to see the target computer and space. Choose **Needs you** for input and reviews, or **Running** for active jobs. **Settings → Look** has a compact mode.
+
+With the default Linux shortcuts, **Ctrl+Shift+T** opens a tab in the active space, **Ctrl+Shift+B** toggles Projects and **Ctrl+Shift+L** cycles layouts. To uninstall, switch to another layout and remove only the layout file and mod directory you added. The desktop version has its own [project aliases](herdr-sidebar/RECIPE.md#watch-out). The quota panel, `herdr-group` and the remaining instructions below apply to the tmux version.
 
 ## Everyday shortcuts
 

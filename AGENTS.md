@@ -15,3 +15,5 @@ Running includes reachable working agents only. Share tab geometry between rende
 Keep quota collection opt-in for live launches. Read limits only from local provider tools and the optional status-line filter. Never retain status-line input or account identities. Keep the demos offline with fictional values.
 
 Treat missing Codex windows separately from failed requests. Retry transient failures independently of Agy, label recent cached readings and drop them on authentication failure. Never display raw provider errors.
+
+The self-contained `herdr-sidebar/` folder is the native Herdr App gallery layout. Herdr loads plain ES modules. Keep the model type-checked with JSDoc and exercise it in `tests/gallery.test.mts`. Use machine-qualified pane and space IDs, revalidate creation targets, and never consult TUI state, credentials or terminal contents. Leave the mod placement at `none`. Keep the layout, mod, recipe and fictional preview together. Test with an isolated app home and core, run `herdr-app check` on the mod, then switch layouts and inspect `herdr-app status` for layout errors.
