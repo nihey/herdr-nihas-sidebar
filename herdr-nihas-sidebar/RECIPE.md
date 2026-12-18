@@ -1,8 +1,8 @@
-# Herdr Sidebar
+# Herdr Nihas Sidebar
 
 See which projects need a decision while you work in the terminal. Fold quiet projects, find running jobs across computers, or open another shell beside a project you already have open.
 
-![Herdr Sidebar](preview.png)
+![Herdr Nihas Sidebar](preview.png)
 
 ## What you see
 
@@ -23,8 +23,8 @@ See which projects need a decision while you work in the terminal. Fold quiet pr
 
 ## Built from
 
-- Use a graphite row layout in `layouts/herdr-sidebar.json`. Set `titlebar` to `none`, reserve space for the macOS controls and make the top blocks draggable. Use the bundled `mods/herdr-sidebar/preview.svg` for Settings.
-- The resizable `sidebar` column contains the shipped `sheet-side` top and foot around the `herdr-sidebar` block. Set the custom mod’s placement to `none` so installing it leaves other layouts alone. Inside the mod, build a scrolling list with native GPUI elements and a scroll handle.
+- Use a graphite row layout in `layouts/herdr-nihas-sidebar.json`. Set `titlebar` to `none`, reserve space for the macOS controls and make the top blocks draggable. Use the bundled `mods/herdr-nihas-sidebar/preview.svg` for Settings.
+- The resizable `sidebar` column contains the shipped `sheet-side` top and foot around the `herdr-nihas-sidebar` block. Set the custom mod’s placement to `none` so installing it leaves other layouts alone. Inside the mod, build a scrolling list with native GPUI elements and a scroll handle.
 - The `work` column holds the shipped `sheet-tabs` above a row for `sheet-left-margin`, the active tab with `sheet-pane` headers, and the hidden `panel`. Its `panel-body` stack contains the shipped `files` and `changes` blocks.
 - Read `spaces()`, `panes()` and `machines()` on render. Join each pane to its tab by the full ID. Prefer a pane name, then an explicit tab name, terminal title and program name. Use `props().projects` for optional label aliases, `theme()` for colors, `keys()` for hints and `layoutOptions()` for compact mode. Publish visible agents through `setAgentOrder`. Herdr appends unlisted agents to its navigation order.
 - Call `pane.focus` with a pane ID, `space.new` for a space and `tab.new` with an explicit space ID for the group button. Recheck the group, machine and target on click. Pass the current folder when the source terminal is focused. Otherwise let Herdr inherit the destination space’s directory. Never retry a launch automatically.
@@ -39,7 +39,7 @@ See which projects need a decision while you work in the terminal. Fold quiet pr
 
 ## Done when
 
-- In a clean profile, `herdr-app check` passes on the mod folder. Switch to `herdr-sidebar` and confirm `herdr-app status` reports the layout with no errors. Switch to the original layout and back.
+- In a clean profile, `herdr-app check` passes on the mod folder. Switch to `herdr-nihas-sidebar` and confirm `herdr-app status` reports the layout with no errors. Switch to the original layout and back.
 - A blocked agent, a completed job, a working agent and a plain shell give counts of four, two and one. Focus a split and check the correct pane is highlighted.
 - Filter to Running, fold a project in another space and click its plus. Exactly one new shell appears in that space, its project opens and All is selected.
 - Confirm two matching spaces share a heading, dropping a machine suppresses its active counts, and a stale click cannot launch a shell on a different machine.

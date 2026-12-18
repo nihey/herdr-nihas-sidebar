@@ -7,7 +7,7 @@ import {
   newTab,
   type Pane,
   type Space,
-} from "../herdr-sidebar/mods/herdr-sidebar/model.js";
+} from "../herdr-nihas-sidebar/mods/herdr-nihas-sidebar/model.js";
 
 const machines = [
   { name: null, layout: "ready" },
@@ -38,10 +38,12 @@ function pane(id: string, status: string | null, remote = false): Pane {
 }
 
 test("the desktop layout is self-contained and opt-in", () => {
-  const root = new URL("../herdr-sidebar/", import.meta.url);
+  const root = new URL("../herdr-nihas-sidebar/", import.meta.url);
   const file = (name: string) => readFileSync(new URL(name, root));
-  const layout = JSON.parse(file("layouts/herdr-sidebar.json").toString());
-  assert.equal(layout.title, "Herdr Sidebar");
+  const layout = JSON.parse(
+    file("layouts/herdr-nihas-sidebar.json").toString(),
+  );
+  assert.equal(layout.title, "Herdr Nihas Sidebar");
   assert.ok(file(layout.preview).length > 0);
   const sidebar = layout.children.find(
     (c: { id: string }) => c.id === "sidebar",
@@ -53,7 +55,7 @@ test("the desktop layout is self-contained and opt-in", () => {
     "none",
   );
   assert.match(file("mods/" + mod + "/main.js").toString(), /extends View/);
-  assert.match(file("RECIPE.md").toString(), /^# Herdr Sidebar\n/);
+  assert.match(file("RECIPE.md").toString(), /^# Herdr Nihas Sidebar\n/);
   assert.equal(
     file("preview.png").subarray(0, 8).toString("hex"),
     "89504e470d0a1a0a",

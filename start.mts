@@ -96,7 +96,7 @@ async function start() {
   await ensureLocalServer(herdr, session, env);
   const base = [
     "-L",
-    "herdr-sidebar-" + randomUUID(),
+    "herdr-nihas-sidebar-" + randomUUID(),
     "-f",
     join(root, "tmux.conf"),
   ];

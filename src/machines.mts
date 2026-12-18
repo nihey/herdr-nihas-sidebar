@@ -123,12 +123,7 @@ export function clientArgs(herdr: string, local: string, remote?: Profile) {
   const target = remote
     ? ["--remote", remote.target, "--session", sessionName(remote.session)]
     : ["--session", sessionName(local)];
-  return [
-    "env",
-    "XDG_STATE_HOME=" + statePath("herdr-sidebar", "client"),
-    herdr,
-    ...target,
-  ];
+  return ["env", "XDG_STATE_HOME=" + statePath("client"), herdr, ...target];
 }
 
 export type Machine = {

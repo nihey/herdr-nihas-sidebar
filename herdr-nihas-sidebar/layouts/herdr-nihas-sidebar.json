@@ -1,11 +1,11 @@
 {
   "id": "root",
   "type": "row",
-  "title": "Herdr Sidebar",
+  "title": "Herdr Nihas Sidebar",
   "theme": "graphite",
   "titlebar": "none",
   "traffic_lights": [12, 16],
-  "preview": "mods/herdr-sidebar/preview.svg",
+  "preview": "mods/herdr-nihas-sidebar/preview.svg",
   "background": "chrome",
   "terminal_padding": [12, 18],
   "colors": {
@@ -64,7 +64,10 @@
         {
           "id": "projects",
           "type": "block",
-          "content": { "mod": "herdr-sidebar", "props": { "projects": [] } }
+          "content": {
+            "mod": "herdr-nihas-sidebar",
+            "props": { "projects": [] }
+          }
         },
         {
           "id": "sidebar-footer",

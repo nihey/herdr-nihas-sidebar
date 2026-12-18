@@ -65,11 +65,7 @@ sidebar(
     limits: localLimits(),
     showLimits: config.limits,
     pinned: config.pinned,
-    hiddenFile: statePath(
-      "herdr-sidebar",
-      sessionName(name),
-      "hidden-projects.json",
-    ),
+    hiddenFile: statePath(sessionName(name), "hidden-projects.json"),
   },
   false,
 );

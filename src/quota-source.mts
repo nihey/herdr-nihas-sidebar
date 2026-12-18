@@ -73,8 +73,8 @@ export function readCodex(): Promise<Limits> {
       method: "initialize",
       params: {
         clientInfo: {
-          name: "herdr_sidebar",
-          title: "Herdr Sidebar",
+          name: "herdr_nihas_sidebar",
+          title: "Herdr Nihas Sidebar",
           version: "1.0",
         },
       },
@@ -94,9 +94,10 @@ export async function readAgy() {
 
 export function readClaude(): Limits {
   try {
-    const data = readState(
-      statePath("herdr-sidebar", "limits", "claude.json"),
-    ) as { at: number; limits: Limits["Claude"] };
+    const data = readState(statePath("limits", "claude.json")) as {
+      at: number;
+      limits: Limits["Claude"];
+    };
     if (
       data &&
       Number.isFinite(data.at) &&

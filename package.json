@@ -1,9 +1,9 @@
 {
-  "name": "herdr-sidebar",
+  "name": "herdr-nihas-sidebar",
   "version": "0.1.0",
   "private": true,
-  "description": "A collapsible, attention-sorted project sidebar for Herdr in tmux.",
-  "repository": "github:nihey/herdr-sidebar",
+  "description": "A project sidebar for Herdr App and Herdr TUI in tmux.",
+  "repository": "github:nihey/herdr-nihas-sidebar",
   "license": "CC0-1.0",
   "type": "module",
   "engines": {
@@ -12,7 +12,7 @@
   "scripts": {
     "start": "node start.mts",
     "demo": "node start.mts --demo",
-    "lint:fix": "prettier --write start.mts src/*.mts site/*.ts site/*.mts tests/*.mts tsconfig.json package.json config.example.json *.md docs/index.html docs/site.css herdr-sidebar/RECIPE.md herdr-sidebar/layouts/*.json herdr-sidebar/mods/herdr-sidebar/*.{js,json}",
+    "lint:fix": "prettier --write start.mts src/*.mts site/*.ts site/*.mts tests/*.mts tsconfig.json package.json config.example.json *.md docs/index.html docs/site.css herdr-nihas-sidebar/RECIPE.md herdr-nihas-sidebar/layouts/*.json herdr-nihas-sidebar/mods/herdr-nihas-sidebar/*.{js,json}",
     "test": "tsc --noEmit && node --test tests/*.test.mts",
     "build": "node site/build.mts"
   },

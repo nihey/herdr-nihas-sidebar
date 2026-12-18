@@ -18,12 +18,7 @@ export function sessionFile(local: string, remote?: Profile) {
   const parts = remote
     ? ["machines", remote.id, sessionName(remote.session)]
     : [];
-  return statePath(
-    "herdr-sidebar",
-    sessionName(local),
-    ...parts,
-    "tab-groups.json",
-  );
+  return statePath(sessionName(local), ...parts, "tab-groups.json");
 }
 
 export function liveSession(

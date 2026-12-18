@@ -10,7 +10,7 @@ const input = Buffer.concat(chunks);
 try {
   const limits = claudeLimits(JSON.parse(input.toString()).rate_limits);
   if (limits["5h"] || limits["7d"])
-    writeState(statePath("herdr-sidebar", "limits", "claude.json"), {
+    writeState(statePath("limits", "claude.json"), {
       at: Date.now(),
       limits,
     });

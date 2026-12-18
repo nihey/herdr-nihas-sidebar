@@ -1,6 +1,6 @@
-# Contributing to Herdr Sidebar
+# Contributing to Herdr Nihas Sidebar
 
-A small example is the best starting point. Open the [bug form](https://github.com/nihey/herdr-sidebar/issues/new?template=bug.yml) or [feature form](https://github.com/nihey/herdr-sidebar/issues/new?template=idea.yml) and describe the task you were doing. Pull requests for small fixes are welcome directly.
+A small example is the best starting point. Open the [bug form](https://github.com/nihey/herdr-nihas-sidebar/issues/new?template=bug.yml) or [feature form](https://github.com/nihey/herdr-nihas-sidebar/issues/new?template=idea.yml) and describe the task you were doing. Pull requests for small fixes are welcome directly.
 
 ## Set up a change
 

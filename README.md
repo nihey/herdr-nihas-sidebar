@@ -1,44 +1,44 @@
-# Herdr Sidebar
+# Herdr Nihas Sidebar
 
-[![Checks](https://github.com/nihey/herdr-sidebar/actions/workflows/checks.yml/badge.svg)](https://github.com/nihey/herdr-sidebar/actions/workflows/checks.yml)
+[![Checks](https://github.com/nihey/herdr-nihas-sidebar/actions/workflows/checks.yml/badge.svg)](https://github.com/nihey/herdr-nihas-sidebar/actions/workflows/checks.yml)
 [![CC0 1.0](https://img.shields.io/badge/CC0-1.0-f7ca18)](LICENSE)
 
 **Find the agent waiting for you.** Group related [Herdr](https://herdr.dev/) workspaces across computers under one project, fold the quiet ones, and jump straight to the next task.
 
 **Using the desktop app?** Install the [Herdr App layout](#herdr-app-layout). For Herdr TUI in a terminal, follow the [tmux quick start](#quick-start). Each version works with its own sessions.
 
-[Interactive demo](https://nihey.github.io/herdr-sidebar/) · [Quick start](#quick-start) · [Shortcuts](#controls) · [Running and limits](#running-agents-and-quota-remaining) · [Multiple machines](#one-project-across-machines) · [Image paste](#paste-images-into-a-chat) · [Project groups](#group-related-workspaces) · [Reclassify a tab](#reclassify-a-tab) · [Troubleshooting](#troubleshooting)
+[Interactive demo](https://nihey.github.io/herdr-nihas-sidebar/) · [Quick start](#quick-start) · [Shortcuts](#controls) · [Running and limits](#running-agents-and-quota-remaining) · [Multiple machines](#one-project-across-machines) · [Image paste](#paste-images-into-a-chat) · [Project groups](#group-related-workspaces) · [Reclassify a tab](#reclassify-a-tab) · [Troubleshooting](#troubleshooting)
 
 ## Herdr App layout
 
-[![Herdr Sidebar in the desktop app with fictional projects, a migration question and a benchmark](herdr-sidebar/preview.png)](herdr-sidebar/RECIPE.md)
+[![Herdr Nihas Sidebar in the desktop app with fictional projects, a migration question and a benchmark](herdr-nihas-sidebar/preview.png)](herdr-nihas-sidebar/RECIPE.md)
 
-The [desktop layout](herdr-sidebar/) adds a Projects column to [Herdr App](https://herdr.dev/download/). It works directly with the app’s spaces, tabs and connected machines. The desktop mod needs no Node.js, tmux, API keys or external helpers.
+The [desktop layout](herdr-nihas-sidebar/) adds a Projects column to [Herdr App](https://herdr.dev/download/). It works directly with the app’s spaces, tabs and connected machines. The desktop mod needs no Node.js, tmux, API keys or external helpers.
 
 Open Herdr App once. Ask your coding agent to install the layout alongside your current one.
 
-> Read `~/.config/herdr-app/AGENTS.md`, then review and install the layout at https://github.com/nihey/herdr-sidebar/tree/main/herdr-sidebar in its own slot. Preserve my existing layouts and key bindings.
+> Read `~/.config/herdr-app/AGENTS.md`, then review and install the layout at https://github.com/nihey/herdr-nihas-sidebar/tree/main/herdr-nihas-sidebar in its own slot. Preserve my existing layouts and key bindings.
 
-To install manually, review the [recipe and files](herdr-sidebar/RECIPE.md). From the root of this checkout on Linux or macOS, run the following with Herdr App open. The commands stop if either name is taken.
+To install manually, review the [recipe and files](herdr-nihas-sidebar/RECIPE.md). From the root of this checkout on Linux or macOS, run the following with Herdr App open. The commands stop if either name is taken.
 
 ```sh
 (
   set -eu
   app=${HERDR_APP_HOME:-"$HOME/.config/herdr-app"}
   test -d "$app/layouts" && test -d "$app/mods" || exit 1
-  test ! -e "$app/layouts/herdr-sidebar.json"
-  mkdir "$app/mods/herdr-sidebar"
-  cp herdr-sidebar/mods/herdr-sidebar/* "$app/mods/herdr-sidebar/"
-  herdr-app check "$app/mods/herdr-sidebar"
-  cp -n herdr-sidebar/layouts/herdr-sidebar.json "$app/layouts/"
-  herdr-app do layout.switch --name herdr-sidebar
+  test ! -e "$app/layouts/herdr-nihas-sidebar.json"
+  mkdir "$app/mods/herdr-nihas-sidebar"
+  cp herdr-nihas-sidebar/mods/herdr-nihas-sidebar/* "$app/mods/herdr-nihas-sidebar/"
+  herdr-app check "$app/mods/herdr-nihas-sidebar"
+  cp -n herdr-nihas-sidebar/layouts/herdr-nihas-sidebar.json "$app/layouts/"
+  herdr-app do layout.switch --name herdr-nihas-sidebar
   herdr-app status
 )
 ```
 
 Click **New space**, then rename it with **Shift+F2** on Linux. Spaces with the same name share a heading across machines. Select a row to focus that exact terminal. Click **+** beside a project to open another shell there. Hover first to see the target computer and space. Choose **Needs you** for input and reviews, or **Running** for active jobs. **Settings → Look** has a compact mode.
 
-With the default Linux shortcuts, **Ctrl+Shift+T** opens a tab in the active space, **Ctrl+Shift+B** toggles Projects and **Ctrl+Shift+L** cycles layouts. To uninstall, switch to another layout and remove only the layout file and mod directory you added. The desktop version has its own [project aliases](herdr-sidebar/RECIPE.md#watch-out). The quota panel, `herdr-group` and the remaining instructions below apply to the tmux version.
+With the default Linux shortcuts, **Ctrl+Shift+T** opens a tab in the active space, **Ctrl+Shift+B** toggles Projects and **Ctrl+Shift+L** cycles layouts. To uninstall, switch to another layout and remove only the layout file and mod directory you added. The desktop version has its own [project aliases](herdr-nihas-sidebar/RECIPE.md#watch-out). The quota panel, `herdr-group` and the remaining instructions below apply to the tmux version.
 
 ## Everyday shortcuts
 
@@ -69,8 +69,8 @@ Click the **left pane** for Projects or the **right pane** for Herdr. **Alt+Left
 Use Node.js 22.18+ on the 22 line or Node 24. The demo works offline after cloning and needs no npm install, tmux or Herdr session.
 
 ```sh
-git clone https://github.com/nihey/herdr-sidebar.git
-cd herdr-sidebar
+git clone https://github.com/nihey/herdr-nihas-sidebar.git
+cd herdr-nihas-sidebar
 node start.mts --demo
 ```
 
@@ -120,12 +120,12 @@ For an existing status line, prefix its command in your local Claude Code settin
 {
   "statusLine": {
     "type": "command",
-    "command": "node /absolute/path/to/herdr-sidebar/src/claude-limits.mts --pipe | node ~/.claude/statusline.js"
+    "command": "node /absolute/path/to/herdr-nihas-sidebar/src/claude-limits.mts --pipe | node ~/.claude/statusline.js"
   }
 }
 ```
 
-With no existing renderer, use just `node /absolute/path/to/herdr-sidebar/src/claude-limits.mts` without `--pipe`. The helper saves only numeric balances, resets and a timestamp in `herdr-sidebar/limits/claude.json` under the local state root. It forwards the original input to the next command only with `--pipe`. The sidebar ignores readings after their reset or 30 minutes without an update. Restore the previous command before removing the checkout.
+With no existing renderer, use just `node /absolute/path/to/herdr-nihas-sidebar/src/claude-limits.mts` without `--pipe`. The helper saves only numeric balances, resets and a timestamp in `herdr-sidebar/limits/claude.json` under the local state root. It forwards the original input to the next command only with `--pipe`. The sidebar ignores readings after their reset or 30 minutes without an update. Restore the previous command before removing the checkout.
 
 ### One project across machines
 
@@ -195,7 +195,7 @@ ln -s "$PWD/src/group.mts" "$HOME/.local/bin/herdr-group"
 herdr-group --help
 ```
 
-You can also replace `herdr-group` with `node /absolute/path/to/herdr-sidebar/src/group.mts`. Stay in the project's directory when classifying by folder.
+You can also replace `herdr-group` with `node /absolute/path/to/herdr-nihas-sidebar/src/group.mts`. Stay in the project's directory when classifying by folder.
 
 ## How it works
 
@@ -328,7 +328,7 @@ The terminal keeps running. **Moving the last pane closes its old workspace.** L
 
 The sidebar reads snapshot metadata, including terminal titles, locally and over SSH for the profiles you select. It keeps last-known task rows in memory until exit. It does not capture scrollback or send telemetry. The output of `herdr-group --list` can include private task titles. Use the offline demo for screenshots and keep live output out of issues and commits.
 
-Each named session stores preferences under `~/.local/state/herdr-sidebar/<session>/`, or under `$XDG_STATE_HOME` when set. The file `tab-groups.json` holds tab IDs, terminal IDs and assigned project names. Remote assignments live under `machines/<profile-id>/<remote-session>/tab-groups.json` in the same local directory. The right pane uses a separate client store in `herdr-sidebar/client/` under the state root. The file `hidden-projects.json` in the session directory holds removed headings. To restore an empty heading, remove its name from that array and restart the sidebar.
+The rename keeps the original state directory so existing sessions retain their preferences. Each named session stores preferences under `~/.local/state/herdr-sidebar/<session>/`, or under `$XDG_STATE_HOME` when set. The file `tab-groups.json` holds tab IDs, terminal IDs and assigned project names. Remote assignments live under `machines/<profile-id>/<remote-session>/tab-groups.json` in the same local directory. The right pane uses a separate client store in `herdr-sidebar/client/` under the state root. The file `hidden-projects.json` in the session directory holds removed headings. To restore an empty heading, remove its name from that array and restart the sidebar.
 
 ## Contributing and license
 

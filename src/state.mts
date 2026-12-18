@@ -12,6 +12,8 @@ import { dirname, join } from "node:path";
 export function statePath(...parts: string[]) {
   return join(
     process.env.XDG_STATE_HOME || join(homedir(), ".local", "state"),
+    // Shared by existing launches, saved assignments and the Claude status line.
+    "herdr-sidebar",
     ...parts,
   );
 }

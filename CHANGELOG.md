@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Add a native [Herdr App layout](herdr-sidebar/RECIPE.md) with project groups across machines, live filters, per-project terminal creation and compact rows.
+- Rename the repository, desktop layout and mod to `herdr-nihas-sidebar`. Existing terminal sessions keep their state directory.
+
+- Add a native [Herdr App layout](herdr-nihas-sidebar/RECIPE.md) with project groups across machines, live filters, per-project terminal creation and compact rows.
 
 - Fix project **+** clicks and the **+** shortcut for Herdr workspace IDs containing letters.
 
