@@ -59,7 +59,9 @@ The launcher uses [herdr.toml](herdr.toml) and a private tmux server with [tmux.
 
 Click **Running** or press **g** in Projects to see only reachable agents Herdr reports as working. Plain terminals, idle agents, reviews and requests for input stay out of that count. Press **g** again or **a** for All. **f** still toggles Needs you.
 
-**Open a terminal with +.** Click the small **+** beside a project name, even when the group is folded. The button uses the active task in that group when possible, then the first reachable workspace by number. To choose a specific computer, workspace or directory, highlight its task with the arrow keys and press **+**. The sidebar opens a new terminal tab, switches to All and focuses Herdr. Run your agent in the new terminal.
+**Open a terminal with +.** Hover over the **+** beside a project to see `New terminal [+]`. Click it even when the group is folded. For the keyboard shortcut, focus Projects with **Alt+Left**, select a heading or task with the arrow keys and press **+**. Hovering leaves the keyboard selection and the active pane alone.
+
+The button uses the active task in that group when possible, then the first reachable workspace by number. Select a specific task before pressing **+** to choose its computer, workspace and directory. The sidebar opens a new terminal tab, switches to All and focuses Herdr. Run your agent in the new terminal.
 
 - The terminal uses the source pane's reported directory when available. A manual project assignment carries over to the new tab.
 - An empty heading creates a local workspace named for the group. To choose the initial directory yourself, use the [workspace command](#group-related-workspaces).

@@ -91,8 +91,13 @@ function render() {
     add.className = "add";
     add.id = "add-" + project;
     add.textContent = "+";
-    add.title = "New terminal in " + project;
-    add.setAttribute("aria-label", add.title);
+    add.setAttribute("aria-label", "New terminal in " + project);
+    const tip = document.createElement("span");
+    tip.id = "shortcut-" + project;
+    tip.setAttribute("role", "tooltip");
+    tip.textContent = "New terminal [+]";
+    add.setAttribute("aria-describedby", tip.id);
+    add.append(tip);
     add.disabled = projectRows.every(offline);
     add.onclick = () => {
       const anchor =

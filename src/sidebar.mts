@@ -65,9 +65,38 @@ export function sidebar(
     task?: Task;
     project?: string;
     empty?: string;
-    plus?: number;
+    plus?: { column: number; blank: number };
   };
   let rows: Row[] = [];
+  let hover: { key: string; x: number; y: number } | undefined;
+  let hoverTimer: NodeJS.Timeout | undefined;
+
+  function rowAt(y: number) {
+    if (y >= 4 && y < 4 + capacity) return rows[scroll + y - 4];
+  }
+  function onPlus(row: Row | undefined, x: number) {
+    return row?.plus && Math.abs(x - row.plus.column) <= 1;
+  }
+  function clearHover() {
+    clearTimeout(hoverTimer);
+    hover = undefined;
+  }
+  function pointAt(x: number, y: number) {
+    const row = rowAt(y);
+    const hit = onPlus(row, x) ? row : undefined;
+    if (!hover && !hit) return;
+    const previous = hover?.key;
+    clearHover();
+    if (hit) {
+      hover = { key: hit.key, x, y };
+      // tmux stops forwarding motion when the pointer leaves this pane.
+      hoverTimer = setTimeout(() => {
+        clearHover();
+        draw();
+      }, 2500);
+    }
+    if (previous !== hit?.key) draw();
+  }
 
   function refresh() {
     issue = "";
@@ -112,6 +141,7 @@ export function sidebar(
     const w = stdout.columns,
       h = stdout.rows;
     if (w < 30 || h < 10) {
+      clearHover();
       removal.pending = undefined;
       rows = [];
       stdout.write("\x1b[H\x1b[2JResize sidebar to 30 × 10");
@@ -190,7 +220,7 @@ export function sidebar(
         key,
         project,
         empty: tasks.length ? undefined : project,
-        plus: available ? 5 + space - blank : undefined,
+        plus: available ? { column: 5 + space - blank, blank } : undefined,
         text:
           ink(prefix, muted, false, bg) +
           ink(full.trimEnd(), tasks[0]?.color ?? muted, !!tasks.length, bg) +
@@ -262,6 +292,26 @@ export function sidebar(
     const empty = page.find((r) => r.key === selected)?.empty;
     if (removal.pending !== empty) removal.pending = undefined;
     frame.push(...page.map((r) => r.text));
+    if (hover) {
+      const row = rowAt(hover.y);
+      if (!row?.plus || row.key !== hover.key || !onPlus(row, hover.x))
+        clearHover();
+      else {
+        const hint = " New terminal [+] ";
+        const { column, blank } = row.plus;
+        const room = w - column - 1;
+        const line = hover.y - 1;
+        frame[line] += `\x1b[${column - 1}G` + ink(" + ", dark, true, sky);
+        if (room >= hint.length)
+          frame[line] += ink(
+            blank >= hint.length ? hint : field(hint, room),
+            sky,
+            true,
+            dark,
+          );
+        else frame[2] = ink(field(hint, w), sky, true, dark);
+      }
+    }
     const art =
       artwork &&
       source.art &&
@@ -413,6 +463,15 @@ export function sidebar(
   }
   function input(data: string) {
     if (stopped) return;
+    const mouse = /^\x1b\[<(\d+);(\d+);(\d+)([Mm])$/.exec(data);
+    // Motion and releases are not commands, even during a confirmation.
+    if (mouse?.[4] === "m") return;
+    const [, button, x, y] = mouse?.map(Number) ?? [];
+    if (mouse && (button & 32) !== 0) {
+      if (!busy && !removal.pending && (button & 3) === 3) pointAt(x, y);
+      return;
+    }
+    if (hover) clearHover();
     if (busy) {
       if (
         removal.pending &&
@@ -439,9 +498,7 @@ export function sidebar(
       draw();
       return;
     }
-    const mouse = /^\x1b\[<(\d+);(\d+);(\d+)M$/.exec(data);
     if (mouse) {
-      const [, button, x, y] = mouse.map(Number);
       if (button === 64 || button === 65) scroll += button === 64 ? -3 : 3;
       if (button === 0 && y === 2) {
         const tab = filterTabs(items, stdout.columns).find(
@@ -449,10 +506,10 @@ export function sidebar(
         );
         if (tab) filter(tab.view);
       }
-      if (button === 0 && y >= 4 && y < 4 + capacity) {
-        const row = rows[scroll + y - 4];
+      const row = rowAt(y);
+      if (button === 0 && row) {
         selected = "";
-        if (row?.plus && Math.abs(x - row.plus) <= 1) void create(row);
+        if (onPlus(row, x)) void create(row);
         else activate(row);
       }
     } else
@@ -521,7 +578,9 @@ export function sidebar(
   }
   function close() {
     stopped = true;
-    stdout.write("\x1b[?1006l\x1b[?1000l\x1b[?25h\x1b[0m\x1b[?1049l");
+    clearHover();
+    clearTimeout(escapeTimer);
+    stdout.write("\x1b[?1006l\x1b[?1003l\x1b[?25h\x1b[0m\x1b[?1049l");
     stdin.setRawMode(false);
     stdin.off("data", onData);
     stdin.pause();
@@ -533,9 +592,26 @@ export function sidebar(
   if (!stdin.isTTY || !stdout.isTTY) throw new Error("A terminal is required");
   stdin.setRawMode(true);
   stdin.setEncoding("utf8");
-  stdout.write("\x1b[?1049h\x1b[?1000h\x1b[?1006h");
-  // tmux can deliver the mouse press and release in the same read.
+  stdout.write("\x1b[?1049h\x1b[?1003h\x1b[?1006h");
+  // A read can contain several mouse reports, or only part of one. Don't
+  // interpret the leading Escape of a motion report as a cancellation.
+  let partial = "";
+  let escapeTimer: NodeJS.Timeout | undefined;
   function onData(chunk: string) {
+    if (partial) {
+      clearTimeout(escapeTimer);
+      chunk = partial + chunk;
+      partial = "";
+    }
+    const tail = /\x1b(?:\[(?:<[\d;]{0,24})?)?$/.exec(chunk);
+    if (tail) {
+      partial = tail[0];
+      chunk = chunk.slice(0, tail.index);
+      escapeTimer = setTimeout(() => {
+        if (partial === "\x1b") input(partial);
+        partial = "";
+      }, 30);
+    }
     for (const entry of chunk.match(
       /\x1b\[<\d+;\d+;\d+[Mm]|\x1b\[(?:[AB]|3~)|./gs,
     ) || [])

@@ -213,7 +213,7 @@ button:hover {
   padding: 6px 13px;
   font-weight: bold;
 }
-.project span:first-of-type {
+.project > span:first-of-type {
   margin-left: auto;
 }
 .row {
@@ -363,6 +363,7 @@ footer {
   padding-block: 4px;
 }
 .add {
+  position: relative;
   color: var(--sky);
   font-weight: bold;
   width: 1.55em;
@@ -371,6 +372,28 @@ footer {
 }
 .add:disabled {
   visibility: hidden;
+}
+.add [role="tooltip"] {
+  display: none;
+  position: absolute;
+  left: 100%;
+  top: 0;
+  height: 100%;
+  align-items: center;
+  padding-inline: 0.6em;
+  font-size: 0.875em;
+  background: #213243;
+  color: var(--sky);
+  pointer-events: none;
+}
+.add:enabled:hover,
+#list:not(:has(.add:hover)) .add:focus-visible {
+  background: var(--sky);
+  color: var(--night);
+}
+.add:enabled:hover [role="tooltip"],
+#list:not(:has(.add:hover)) .add:focus-visible [role="tooltip"] {
+  display: flex;
 }
 #limits {
   border-top: 1px solid #425970;

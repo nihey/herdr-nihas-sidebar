@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Hover over the project **+** to see the new terminal shortcut. The browser demo also shows it on keyboard focus.
 - Filter working agents with Running, or press **g**. Use the project **+** button or press **+** to create a terminal in the intended project.
 - Toggle the local Codex, Claude and Agy quota panel with **u**. Include fictional limits and interactive controls in both demos.
 
