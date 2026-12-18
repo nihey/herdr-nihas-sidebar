@@ -1,4 +1,5 @@
 import { stripVTControlCharacters } from "node:util";
+import type { TabPane } from "./tab-groups.mts";
 
 const white = "eeffff",
   faint = "b6cbd7",
@@ -20,14 +21,12 @@ export const states = [
 export type Snapshot = {
   focused_pane_id: string;
   workspaces: { workspace_id: string; number: number; label: string }[];
-  panes: {
+  panes: (TabPane & {
     workspace_id: string;
-    tab_id: string;
-    pane_id: string;
     agent?: string | null;
     agent_status?: string | null;
     terminal_title_stripped?: string | null;
-  }[];
+  })[];
   tabs: { tab_id: string; number: number; label?: string | null }[];
 };
 
@@ -67,7 +66,11 @@ export function configure(value: unknown = { projects: [] }) {
   return { aliases, pinned };
 }
 
-export function tasks(snapshot: Snapshot, config = configure()) {
+export function tasks(
+  snapshot: Snapshot,
+  config = configure(),
+  assignments: ReadonlyMap<string, string> = new Map(),
+) {
   const spaces = new Map(snapshot.workspaces.map((w) => [w.workspace_id, w]));
   const tabs = new Map(snapshot.tabs.map((t) => [t.tab_id, t]));
   return snapshot.panes
@@ -76,7 +79,10 @@ export function tasks(snapshot: Snapshot, config = configure()) {
       const tab = tabs.get(p.tab_id);
       if (!w || !tab) return [];
       const label = clean(w.label || "") || "Workspace " + w.number;
-      const project = config.aliases.get(label.toLowerCase()) ?? label;
+      const project =
+        assignments.get(p.tab_id) ??
+        config.aliases.get(label.toLowerCase()) ??
+        label;
       const state = p.agent
         ? (states.find((s) => s[0] === p.agent_status && s[0] !== "shell") ??
           states[4])
@@ -116,12 +122,24 @@ export type Task = ReturnType<typeof tasks>[number];
 export function action(task: Task) {
   return task.state[0] === "blocked" || task.state[0] === "done";
 }
-export function groupsOf(items: Task[], needs: boolean) {
-  return [
-    ...Map.groupBy(needs ? items.filter(action) : items, (t) => t.project),
-  ].sort(
+export function groupsOf(
+  items: Task[],
+  needs: boolean,
+  projects: ReadonlyMap<string, number> = new Map(),
+) {
+  const groups = Map.groupBy(
+    needs ? items.filter(action) : items,
+    (t) => t.project,
+  );
+  if (!needs) {
+    for (const name of projects.keys())
+      if (!groups.has(name)) groups.set(name, []);
+  }
+  const rank = (name: string, rows: Task[]) =>
+    projects.get(name) ?? rows[0]?.rank ?? projects.size;
+  return [...groups].sort(
     ([a, left], [b, right]) =>
-      left[0].rank - right[0].rank || a.localeCompare(b),
+      rank(a, left) - rank(b, right) || a.localeCompare(b),
   );
 }
 export function focusArgs(t: Task) {

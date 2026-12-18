@@ -4,3 +4,7 @@ node_modules/
 .DS_Store
 config.json
 *.local.json
+hidden-projects.json
+hidden-projects.json.*
+tab-groups.json
+tab-groups.json.*

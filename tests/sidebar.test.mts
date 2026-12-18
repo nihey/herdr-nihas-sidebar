@@ -37,6 +37,49 @@ test("the filter removes quiet projects and keeps only requests and reviews", ()
   );
   assert.equal(demo().filter(action).length, 6);
 });
+test("empty projects keep their position in All and have no focus targets", () => {
+  const { pinned } = configure({
+    projects: [
+      { name: "Orbit", labels: ["orbit-api"] },
+      { name: "Beacon", labels: ["beacon"] },
+    ],
+  });
+  const orbit = demo().find((t) => t.project === "Orbit" && action(t))!;
+  const beacon = demo().find((t) => t.project === "Beacon" && action(t))!;
+  const all = (items: (typeof orbit)[]) => groupsOf(items, false, pinned);
+  assert.deepEqual(all([]), [
+    ["Orbit", []],
+    ["Beacon", []],
+  ]);
+  assert.deepEqual(all([beacon]), [
+    ["Orbit", []],
+    ["Beacon", [beacon]],
+  ]);
+  assert.deepEqual(groupsOf([beacon], true, pinned), [["Beacon", [beacon]]]);
+  assert.deepEqual(groupsOf([], true, pinned), []);
+  assert.deepEqual(all([beacon, orbit]), [
+    ["Orbit", [orbit]],
+    ["Beacon", [beacon]],
+  ]);
+});
+
+test("unmatched groups survive the last pane and sort after pinned groups", () => {
+  const projects = new Map([
+    ["Orbit", 0],
+    ["Zulu", 1],
+    ["Atlas", 1],
+  ]);
+  const lone = { ...demo()[0], project: "Zulu", rank: 1 };
+  assert.deepEqual(groupsOf([lone], false, projects), [
+    ["Orbit", []],
+    ["Atlas", []],
+    ["Zulu", [lone]],
+  ]);
+  assert.deepEqual(
+    groupsOf([], false, projects).map(([name]) => name),
+    ["Orbit", "Atlas", "Zulu"],
+  );
+});
 test("the example config merges exact labels case insensitively", () => {
   const config = configure(
     JSON.parse(readFileSync("config.example.json", "utf8")),

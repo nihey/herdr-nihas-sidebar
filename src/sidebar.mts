@@ -1,6 +1,12 @@
+import { ProjectRemoval } from "./project-removal.mts";
 import { action, field, groupsOf, ink, states, type Task } from "./model.mts";
 export function sidebar(
-  source: { read: () => Task[]; focus: (t: Task) => void },
+  source: {
+    read: () => Task[];
+    focus: (t: Task) => void;
+    pinned?: ReadonlyMap<string, number>;
+    hiddenFile?: string;
+  },
   demo: boolean,
 ) {
   const { stdin, stdout } = process;
@@ -14,6 +20,8 @@ export function sidebar(
     yellow = "f7ca18";
   const expanded = new Set<string>();
   const attentionGroups = new Set<string>();
+  const projects = new Map(source.pinned);
+  const removal = new ProjectRemoval(source.hiddenFile);
   let opened = expanded;
   let items: Task[] = [],
     needs = false,
@@ -23,12 +31,20 @@ export function sidebar(
   let selected = "",
     scroll = 0,
     issue = "";
-  type Row = { key: string; text: string; task?: Task; project?: string };
+  type Row = {
+    key: string;
+    text: string;
+    task?: Task;
+    project?: string;
+    empty?: string;
+  };
   let rows: Row[] = [];
 
   function read() {
     try {
       items = source.read();
+      removal.refresh(items);
+      for (const t of items) projects.set(t.project, t.rank);
       issue = "";
       if (!initialized && items.length) {
         const current = items.find((t) => t.active);
@@ -46,13 +62,16 @@ export function sidebar(
     const w = stdout.columns,
       h = stdout.rows;
     if (w < 30 || h < 10) {
+      removal.pending = undefined;
       rows = [];
       stdout.write("\x1b[H\x1b[2JResize sidebar to 30 × 10");
       return;
     }
     const urgent = items.filter(action);
-    const groups = groupsOf(items, needs);
-    const folded = !groups.some(([name]) => opened.has(name));
+    const groups = groupsOf(items, needs, issue ? undefined : projects);
+    const folded = !groups.some(
+      ([name, tasks]) => tasks.length && opened.has(name),
+    );
     const label = (s: string, c = white, bg = slate) =>
       ink(field(s, w), c, false, bg);
     const brand = demo ? " Projects · demo" : " Projects";
@@ -81,6 +100,16 @@ export function sidebar(
       const open = opened.has(project);
       const key = "project:" + project;
       const bg = key === selected ? focus : dark;
+      if (!tasks.length) {
+        if (removal.hidden.has(project)) continue;
+        const name = field(project, w - 7).trimEnd();
+        rows.push({
+          key,
+          empty: project,
+          text: label(`   ${name} (0)`, muted, bg),
+        });
+        continue;
+      }
       const matrix = folded && w >= 42 && !needs;
       const badges = states.flatMap((state) => {
         const n = tasks.filter((t) => t.state === state).length;
@@ -163,25 +192,35 @@ export function sidebar(
     if (selected && !rows.some((r) => r.key === selected)) selected = "";
     scroll = Math.max(0, Math.min(scroll, rows.length - capacity));
     const page = rows.slice(scroll, scroll + capacity);
+    const empty = page.find((r) => r.key === selected)?.empty;
+    if (removal.pending !== empty) removal.pending = undefined;
     frame.push(...page.map((r) => r.text));
     while (frame.length < h - 2) frame.push(label(""));
     const range =
       rows.length > capacity
         ? `  ${scroll + 1}–${scroll + page.length} of ${rows.length}`
         : "";
+    const prompt = removal.pending;
+    const message = issue || removal.message;
     frame.push(
       label(
-        issue
-          ? " " + issue
-          : range || " × Input  ✓ Review  ◐ Run  ○ Idle  · Shell",
-        muted,
+        prompt
+          ? " Remove " + prompt + "?"
+          : message
+            ? " " + message
+            : range || " × Input  ✓ Review  ◐ Run  ○ Idle  · Shell",
+        prompt ? yellow : muted,
         dark,
       ),
       label(
-        w >= 40
-          ? " f filter   d details   c fold   o open"
-          : " f filter  d detail  c fold",
-        muted,
+        prompt
+          ? " y remove   n/Esc cancel"
+          : empty
+            ? " Del remove   Esc deselect"
+            : w >= 40
+              ? " f filter   d details   c fold   o open"
+              : " f filter  d detail  c fold",
+        prompt ? white : muted,
         bar,
       ),
     );
@@ -198,7 +237,8 @@ export function sidebar(
   }
   function activate(row?: Row) {
     if (!row) return;
-    if (row.project) toggle(row.project);
+    if (row.empty) selected = row.key;
+    else if (row.project) toggle(row.project);
     else if (row.task) {
       const t = row.task;
       try {
@@ -229,6 +269,16 @@ export function sidebar(
   }
   function input(data: string) {
     if (stopped) return;
+    if (
+      removal.handle(
+        data,
+        rows.find((r) => r.key === selected)?.empty,
+        source.read,
+      )
+    ) {
+      draw();
+      return;
+    }
     const mouse = /^\x1b\[<(\d+);(\d+);(\d+)M$/.exec(data);
     if (mouse) {
       const [, button, x, y] = mouse.map(Number);
@@ -306,8 +356,9 @@ export function sidebar(
   stdout.write("\x1b[?1049h\x1b[?1000h\x1b[?1006h");
   // tmux can deliver the mouse press and release in the same read.
   function onData(chunk: string) {
-    for (const entry of chunk.match(/\x1b\[<\d+;\d+;\d+[Mm]|\x1b\[[AB]|./gs) ||
-      [])
+    for (const entry of chunk.match(
+      /\x1b\[<\d+;\d+;\d+[Mm]|\x1b\[(?:[AB]|3~)|./gs,
+    ) || [])
       input(entry);
   }
   stdin.on("data", onData);

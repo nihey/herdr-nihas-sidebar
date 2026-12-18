@@ -19,6 +19,7 @@ For a UI change, try a narrow terminal and one at least 44 columns wide. Expand 
 ## Where to work
 
 - Edit grouping, parsing, priority and focus targets in `src/model.mts`. Add tests using fictional labels.
+- Keep tab classification in `src/tab-groups.mts` and command parsing in `src/group-command.mts`. Use a temporary `XDG_STATE_HOME` for integration checks. Never point tests at personal preferences.
 - Edit keyboard input and terminal rows in `src/sidebar.mts`. Keep refresh read-only and treat all labels and titles as untrusted text.
 - Edit the browser interaction in `site/app.ts`. Run `npm run build` and include the generated `docs/app.js`. The demo uses the same sample tasks as the terminal.
 - Keep startup and demo usage free of runtime npm dependencies.
