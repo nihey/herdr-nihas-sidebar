@@ -13,3 +13,5 @@ Use opt-in saved machine labels only. Route reads and focus by profile ID, and a
 Running includes reachable working agents only. Share tab geometry between rendering and mouse handling. Use the same cells for the project plus hint and click. Mouse motion and releases must leave focus, selection and confirmation prompts alone. The project plus button is an explicit create action. Revalidate the machine, terminal and group, preserve the working directory and any per-tab assignment, and never retry a create automatically.
 
 Keep quota collection opt-in for live launches. Read limits only from local provider tools and the optional status-line filter. Never retain status-line input or account identities. Keep the demos offline with fictional values.
+
+Treat missing Codex windows separately from failed requests. Retry transient failures independently of Agy, label recent cached readings and drop them on authentication failure. Never display raw provider errors.

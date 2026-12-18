@@ -12,6 +12,7 @@ import {
   claudeLimits,
 } from "../src/limits.mts";
 import { sampleLimits } from "../src/demo.mts";
+import { codexPoll, CodexUnavailable } from "../src/quota-source.mts";
 import { configure } from "../src/model.mts";
 test("Codex windows are identified by duration and expired readings are hidden", () => {
   const raw = codexLimits({
@@ -107,4 +108,75 @@ test("the Claude status-line filter preserves stdin but caches only quota values
   assert.deepEqual(JSON.parse(saved).limits, {
     "7d": { left: 0.89, reset: 12345 },
   });
+});
+
+test("Codex retries transient errors and distinguishes a weekly-only account", async () => {
+  let time = 1000;
+  let calls = 0;
+  const poll = codexPoll(
+    async () => {
+      calls++;
+      if (calls !== 2) throw new Error("offline");
+      return { Codex: { "7d": { left: 0.48 } } };
+    },
+    () => time,
+  );
+  const tick = () => new Promise<void>((resolve) => poll(resolve));
+  const current = () => poll(() => assert.fail("unexpected poll"));
+  const first = tick();
+  assert.equal(current().codexStatus, "loading");
+  await first;
+  time += 29_999;
+  assert.equal(current().codexStatus, "retrying");
+  time++;
+  await tick();
+  const row = (w: number) => quotaRows(current(), w, (s) => s, false)[1];
+  assert.match(row(30), /Codex\s+n\/a\s+48%/);
+  time += 300_000;
+  await tick();
+  assert.match(row(44), /Codex · cached\s+n\/a\s+48%/);
+  time += 600_000;
+  await tick();
+  assert.equal(current().Codex, undefined);
+  assert.equal(calls, 4);
+});
+
+test("manual Codex refresh respects in-flight work and clears stale balances on sign-out", async () => {
+  let time = 0;
+  let calls = 0;
+  const poll = codexPoll(
+    async () => {
+      if (calls++ === 0) return { Codex: { "5h": { left: 0.61 } } };
+      throw new CodexUnavailable("401 Unauthorized private words");
+    },
+    () => time,
+  );
+  const refresh = () => new Promise<void>((resolve) => poll(resolve, true));
+  const first = refresh();
+  poll(() => assert.fail("duplicate request"), true);
+  await first;
+  time += 1_000;
+  assert.ok(poll(() => {}, true).Codex);
+  assert.equal(calls, 1);
+  time += 10_000;
+  await refresh();
+  const data = poll(() => {});
+  assert.equal(calls, 2);
+  assert.equal(data.Codex, undefined);
+  assert.equal(data.codexStatus, "sign in");
+  assert.doesNotMatch(JSON.stringify(data), /private words/);
+  assert.equal(new CodexUnavailable("ENOENT").reason, "no CLI");
+  for (const width of [30, 38, 44]) {
+    for (const codexStatus of [
+      "loading",
+      "retrying",
+      "sign in",
+      "no CLI",
+      "no data",
+    ] as const)
+      assert.equal(
+        quotaRows({ codexStatus }, width, (s) => s, false)[1].length,
+        width,
+      );
+  }
 });

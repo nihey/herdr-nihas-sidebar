@@ -1,5 +1,5 @@
 import { filterTabs, matchesView, type View } from "./views.mts";
-import { quotaRows, type Limits } from "./limits.mts";
+import { quotaRows, type Panel } from "./limits.mts";
 import { projectTarget } from "./terminal.mts";
 import { ProjectRemoval } from "./project-removal.mts";
 import {
@@ -20,7 +20,7 @@ export function sidebar(
     verify?: () => Promise<Task[]>;
     toggleOffline?: () => void;
     create?: (project: string, anchor?: Task) => void | Promise<void>;
-    limits?: (notify: () => void) => Limits;
+    limits?: (notify: () => void, manual: boolean) => Panel;
     showLimits?: boolean;
     art?: string[];
     pinned?: ReadonlyMap<string, number>;
@@ -47,7 +47,7 @@ export function sidebar(
   let showLimits = source.showLimits ?? demo;
   let artwork = false;
   let capacity = 0;
-  let limits: Limits = {};
+  let limits: Panel = {};
   const projects = new Map(source.pinned);
   const removal = new ProjectRemoval(source.hiddenFile);
   let opened = expanded;
@@ -98,19 +98,19 @@ export function sidebar(
     if (previous !== hit?.key) draw();
   }
 
-  function refresh() {
+  function refresh(manual = false) {
     issue = "";
-    updateLimits();
+    updateLimits(manual);
     if (source.poll) source.poll(read);
     else read();
   }
 
-  function updateLimits() {
+  function updateLimits(manual = false) {
     if (!stopped && showLimits && source.limits)
       limits = source.limits(() => {
         updateLimits();
         draw();
-      });
+      }, manual);
   }
   function read() {
     if (stopped) return;
@@ -564,7 +564,7 @@ export function sidebar(
           read();
           return;
         case "r":
-          refresh();
+          refresh(true);
           return;
         case "\x1b":
           selected = "";

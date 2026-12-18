@@ -8,6 +8,10 @@ export type Provider = (typeof providers)[number];
 type Window = "5h" | "7d";
 type Quota = { left: number; reset?: number };
 export type Limits = Partial<Record<Provider, Partial<Record<Window, Quota>>>>;
+export type Panel = Limits & {
+  codexStatus?:
+    "loading" | "cached" | "retrying" | "sign in" | "no CLI" | "no data";
+};
 
 function fraction(left: unknown, reset: unknown): Quota | undefined {
   if (
@@ -100,7 +104,7 @@ export function percent(q: Quota | undefined, now = Date.now() / 1000) {
 }
 
 export function quotaRows(
-  data: Limits,
+  data: Panel,
   width: number,
   ink: (text: string, color: string, bold: boolean, bg: string) => string,
   demo: boolean,
@@ -109,10 +113,10 @@ export function quotaRows(
     bg = "213243";
   const col = width >= 38 ? 9 : 6;
   const nameWidth = width - 2 * col - 2;
-  function value(q: Quota | undefined) {
-    const text = percent(q);
+  function value(q: Quota | undefined, omitted: boolean) {
+    const text = !q && omitted ? "n/a" : percent(q);
     const color =
-      text === "—"
+      text === "—" || text === "n/a"
         ? muted
         : q!.left <= 0.1
           ? "ffa99f"
@@ -135,10 +139,13 @@ export function quotaRows(
     ),
     ...providers.map((name) => {
       const row = data[name];
+      const status = name === "Codex" ? data.codexStatus : undefined;
+      const label = status ? name + " · " + status : name;
+      const omitted = name === "Codex" && !!(row?.["5h"] || row?.["7d"]);
       return (
-        ink(" " + name.padEnd(nameWidth), muted, false, bg) +
-        value(row?.["5h"]) +
-        value(row?.["7d"]) +
+        ink(" " + label.padEnd(nameWidth), muted, false, bg) +
+        value(row?.["5h"], omitted) +
+        value(row?.["7d"], omitted) +
         ink(" ", muted, false, bg)
       );
     }),

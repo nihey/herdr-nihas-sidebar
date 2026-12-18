@@ -75,7 +75,9 @@ The button uses the active task in that group when possible, then the first reac
 | Claude | The optional [Claude Code status line](https://code.claude.com/docs/en/statusline) integration below reads the limits supplied after a response. |
 | Agy    | `agy usage --json` reports separate Gemini and Claude/GPT pools. These are independent of the Claude Code row.                                   |
 
-While the live panel is visible, the sidebar requests usage from the local Codex and Agy CLIs every five minutes. Those CLIs use their normal account connections. The sidebar sends no prompts and reads no chat histories. Hide the panel to stop polling. It never runs usage commands on SSH hosts.
+While the live panel is visible, the sidebar requests usage from the local Codex and Agy CLIs every five minutes. Press **r** in Projects to refresh Codex sooner. Repeated requests within ten seconds share the last check. Those CLIs use their normal account connections. The sidebar sends no prompts and reads no chat histories. Hide the panel to stop polling. It never runs usage commands on SSH hosts.
+
+**Reading the Codex row.** Some accounts report just the weekly window. `n/a` in the other column means Codex omitted it. After a temporary failure, the sidebar retries after 30 seconds, then backs off to five minutes. `cached` marks a previous reading kept in memory for up to 15 minutes, subject to its reset time. For `sign in`, run `codex login` on the computer displaying Projects. For `no CLI`, check that `codex` is on the launcher's PATH. `no data` means the CLI returned no usable window.
 
 #### Connect Claude Code
 
