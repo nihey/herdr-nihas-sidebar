@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix project **+** clicks and the **+** shortcut for Herdr workspace IDs containing letters.
+
 - Distinguish missing Codex windows from sign-in and connectivity issues. Keep recent readings during short outages and press **r** to retry.
 - Hover over the project **+** to see the new terminal shortcut. The browser demo also shows it on keyboard focus.
 - Filter working agents with Running, or press **g**. Use the project **+** button or press **+** to create a terminal in the intended project.

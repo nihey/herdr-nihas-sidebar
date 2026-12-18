@@ -45,7 +45,8 @@ export async function addTerminal(
       anchor.offline ||
       !pane?.terminal_id ||
       !space ||
-      !/^w\d+$/.test(space.workspace_id)
+      // Herdr also assigns IDs such as wA and wB7. Preserve their case.
+      !/^w[A-Za-z0-9]+$/.test(space.workspace_id)
     )
       throw new Error("Unavailable terminal");
     natural = session.group(space.label || "Workspace " + space.number);

@@ -71,6 +71,23 @@ test("plus uses the active reachable terminal and validates folder, identity and
   ]);
   assert.equal(tabGroups(session.file, snapshot.panes).size, 0);
 });
+test("plus passes alphanumeric Herdr IDs through unchanged and rejects malformed IDs", async (t) => {
+  const { source, snapshot, session, calls } = fixture(t);
+  const setWorkspace = (id: string) => {
+    snapshot.workspaces[0].workspace_id = id;
+    snapshot.panes[0].workspace_id = id;
+  };
+  for (const id of ["w", "--focus", "w2:t1", "w2 extra", "w2\n"]) {
+    setWorkspace(id);
+    await assert.rejects(addTerminal("Orbit", source, session), /Unavailable/);
+  }
+  assert.equal(calls.length, 0);
+  for (const id of ["wA", "wB7", "wCA"]) {
+    setWorkspace(id);
+    await addTerminal("Orbit", source, session);
+    assert.equal(calls.at(-1)?.[3], id);
+  }
+});
 test("the new tab follows a manual assignment without changing the workspace", async (t) => {
   const { source, snapshot, session } = fixture(t);
   setTabGroup(session.file, snapshot.panes, source.tabId, "Design");
