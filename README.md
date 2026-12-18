@@ -7,9 +7,9 @@
 
 [Try the interactive demo](https://nihey.github.io/herdr-sidebar/) · [Quick start](#quick-start) · [Controls](#controls) · [Contribute](CONTRIBUTING.md)
 
-[![Animated walkthrough showing Task Details and a jump from a review to its terminal](docs/walkthrough.gif)](https://nihey.github.io/herdr-sidebar/)
+[![Animated walkthrough showing Task Details and a jump from a review to its terminal](docs/walkthrough.gif)](https://youtu.be/XpQGn39kf2Q)
 
-_The demo shows fictional projects, tasks and terminal output._
+[Watch the full 46-second walkthrough on YouTube](https://youtu.be/XpQGn39kf2Q). The film follows a review in Orbit. All project names, tasks and terminal output are fictional.
 
 ## How it works
 

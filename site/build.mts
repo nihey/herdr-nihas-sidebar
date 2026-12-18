@@ -1,8 +1,9 @@
 import ts from "typescript";
 import { readFileSync, writeFileSync } from "node:fs";
 import { demo } from "../src/demo.mts";
-const sample = demo().map(
-  ({ title, project, label, agent, state, paneId, active, color }) => ({
+const sample = demo()
+  .sort((a, b) => a.rank - b.rank)
+  .map(({ title, project, label, agent, state, paneId, active, color }) => ({
     title,
     project,
     label,
@@ -11,8 +12,7 @@ const sample = demo().map(
     paneId,
     active,
     color,
-  }),
-);
+  }));
 const source = readFileSync("site/app.ts", "utf8");
 const js = ts.transpileModule(source, {
   compilerOptions: {

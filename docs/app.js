@@ -16,21 +16,6 @@ const tasks = [
     "color": "f7ca18"
   },
   {
-    "title": "Pick output format",
-    "project": "Beacon",
-    "label": "beacon-cli",
-    "agent": "Claude",
-    "state": [
-      "blocked",
-      "Needs input",
-      "×",
-      "ffa99f"
-    ],
-    "paneId": "p7",
-    "active": false,
-    "color": "a2ded0"
-  },
-  {
     "title": "Retry timeouts",
     "project": "Orbit",
     "label": "orbit-api",
@@ -61,36 +46,6 @@ const tasks = [
     "color": "f7ca18"
   },
   {
-    "title": "Search results",
-    "project": "Beacon",
-    "label": "beacon",
-    "agent": "Codex",
-    "state": [
-      "done",
-      "Review",
-      "✓",
-      "a2ded0"
-    ],
-    "paneId": "p6",
-    "active": false,
-    "color": "a2ded0"
-  },
-  {
-    "title": "Release notes",
-    "project": "Workshop",
-    "label": "workshop",
-    "agent": "Codex",
-    "state": [
-      "done",
-      "Review",
-      "✓",
-      "a2ded0"
-    ],
-    "paneId": "p11",
-    "active": false,
-    "color": "89d3ff"
-  },
-  {
     "title": "Account menu",
     "project": "Orbit",
     "label": "orbit-web",
@@ -104,6 +59,66 @@ const tasks = [
     "paneId": "p0",
     "active": true,
     "color": "f7ca18"
+  },
+  {
+    "title": "Pricing page",
+    "project": "Orbit",
+    "label": "orbit-web",
+    "agent": "Codex",
+    "state": [
+      "idle",
+      "Idle",
+      "○",
+      "b6cbd7"
+    ],
+    "paneId": "p5",
+    "active": false,
+    "color": "f7ca18"
+  },
+  {
+    "title": "Local shell",
+    "project": "Orbit",
+    "label": "orbit-api",
+    "agent": "",
+    "state": [
+      "shell",
+      "No agent",
+      "·",
+      "b6cbd7"
+    ],
+    "paneId": "p4",
+    "active": false,
+    "color": "f7ca18"
+  },
+  {
+    "title": "Pick output format",
+    "project": "Beacon",
+    "label": "beacon-cli",
+    "agent": "Claude",
+    "state": [
+      "blocked",
+      "Needs input",
+      "×",
+      "ffa99f"
+    ],
+    "paneId": "p7",
+    "active": false,
+    "color": "a2ded0"
+  },
+  {
+    "title": "Search results",
+    "project": "Beacon",
+    "label": "beacon",
+    "agent": "Codex",
+    "state": [
+      "done",
+      "Review",
+      "✓",
+      "a2ded0"
+    ],
+    "paneId": "p6",
+    "active": false,
+    "color": "a2ded0"
   },
   {
     "title": "Update help text",
@@ -136,21 +151,6 @@ const tasks = [
     "color": "c2baff"
   },
   {
-    "title": "Pricing page",
-    "project": "Orbit",
-    "label": "orbit-web",
-    "agent": "Codex",
-    "state": [
-      "idle",
-      "Idle",
-      "○",
-      "b6cbd7"
-    ],
-    "paneId": "p5",
-    "active": false,
-    "color": "f7ca18"
-  },
-  {
     "title": "Map legend",
     "project": "Atlas",
     "label": "atlas",
@@ -166,19 +166,19 @@ const tasks = [
     "color": "c2baff"
   },
   {
-    "title": "Local shell",
-    "project": "Orbit",
-    "label": "orbit-api",
-    "agent": "",
+    "title": "Release notes",
+    "project": "Workshop",
+    "label": "workshop",
+    "agent": "Codex",
     "state": [
-      "shell",
-      "No agent",
-      "·",
-      "b6cbd7"
+      "done",
+      "Review",
+      "✓",
+      "a2ded0"
     ],
-    "paneId": "p4",
+    "paneId": "p11",
     "active": false,
-    "color": "f7ca18"
+    "color": "89d3ff"
   }
 ];
 const root = document.querySelector("#screen");
