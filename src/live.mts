@@ -1,3 +1,4 @@
+import { localLimits } from "./quota-source.mts";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import {
@@ -27,33 +28,42 @@ let displayed = config.localLabel;
 const machines: Machine[] = [undefined, ...remotes].map((remote) => {
   const session = liveSession(herdr, name, config, remote);
   const label = remote?.label ?? config.localLabel;
+  function showClient() {
+    // Only replace the client in the launcher's private pane. Each Herdr
+    // server keeps its terminals and jobs alive across client switches.
+    if (
+      displayed !== label ||
+      tmux("display-message", "-p", "-t", right, "#{pane_dead}") === "1"
+    ) {
+      tmux(
+        "respawn-pane",
+        "-k",
+        "-t",
+        right,
+        ...clientArgs(herdr, name, remote),
+      );
+      displayed = label;
+    }
+    tmux("select-pane", "-t", right);
+  }
   return {
     label,
     read: session.read,
+    async create(project, anchor) {
+      await session.create(project, anchor);
+      showClient();
+    },
     async focus(task) {
       await session.focus(task);
-      // Only replace the client in the launcher's private pane. Each Herdr
-      // server keeps its terminals and jobs alive across client switches.
-      if (
-        displayed !== label ||
-        tmux("display-message", "-p", "-t", right, "#{pane_dead}") === "1"
-      ) {
-        tmux(
-          "respawn-pane",
-          "-k",
-          "-t",
-          right,
-          ...clientArgs(herdr, name, remote),
-        );
-        displayed = label;
-      }
-      tmux("select-pane", "-t", right);
+      showClient();
     },
   };
 });
 sidebar(
   {
     ...machinePool(machines),
+    limits: localLimits(),
+    showLimits: config.limits,
     pinned: config.pinned,
     hiddenFile: statePath(
       "herdr-sidebar",

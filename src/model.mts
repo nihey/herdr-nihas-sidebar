@@ -1,3 +1,4 @@
+import { matchesView, type View } from "./views.mts";
 import { stripVTControlCharacters } from "node:util";
 import type { TabPane } from "./tab-groups.mts";
 
@@ -63,6 +64,9 @@ export function configure(value: unknown = { projects: [] }) {
       aliases.set(key, name);
     }
   }
+  const limits = "limits" in value ? value.limits : false;
+  if (typeof limits !== "boolean")
+    throw new Error("Expected limits to be true or false");
   const localLabel = "localLabel" in value ? value.localLabel : "Local";
   const machines = "machines" in value ? value.machines : [];
   if (!Array.isArray(machines)) throw new Error("Expected a machines array");
@@ -81,6 +85,7 @@ export function configure(value: unknown = { projects: [] }) {
     labels.add(name.toLowerCase());
   }
   return {
+    limits,
     aliases,
     pinned,
     localLabel: localLabel as string,
@@ -149,20 +154,18 @@ export function taskKey(t: Task) {
   return JSON.stringify([t.machine, t.paneId, t.terminalId]);
 }
 export function action(task: Task) {
-  return (
-    !task.offline && (task.state[0] === "blocked" || task.state[0] === "done")
-  );
+  return matchesView(task, "needs");
 }
 export function groupsOf(
   items: Task[],
-  needs: boolean,
+  view: View,
   projects: ReadonlyMap<string, number> = new Map(),
 ) {
   const groups = Map.groupBy(
-    needs ? items.filter(action) : items,
+    items.filter((t) => matchesView(t, view)),
     (t) => t.project,
   );
-  if (!needs) {
+  if (view === "all") {
     for (const name of projects.keys())
       if (!groups.has(name)) groups.set(name, []);
   }

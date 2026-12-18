@@ -1,3 +1,6 @@
+import { filterTabs, matchesView, type View } from "./views.mts";
+import { quotaRows, type Limits } from "./limits.mts";
+import { projectTarget } from "./terminal.mts";
 import { ProjectRemoval } from "./project-removal.mts";
 import {
   action,
@@ -16,6 +19,10 @@ export function sidebar(
     status?: () => string;
     verify?: () => Promise<Task[]>;
     toggleOffline?: () => void;
+    create?: (project: string, anchor?: Task) => void | Promise<void>;
+    limits?: (notify: () => void) => Limits;
+    showLimits?: boolean;
+    art?: string[];
     pinned?: ReadonlyMap<string, number>;
     hiddenFile?: string;
   },
@@ -31,12 +38,20 @@ export function sidebar(
     muted = "b6cbd7",
     yellow = "f7ca18";
   const expanded = new Set<string>();
-  const attentionGroups = new Set<string>();
+  const sections = {
+    all: expanded,
+    needs: new Set<string>(),
+    running: new Set<string>(),
+  };
+  let view: View = "all";
+  let showLimits = source.showLimits ?? demo;
+  let artwork = false;
+  let capacity = 0;
+  let limits: Limits = {};
   const projects = new Map(source.pinned);
   const removal = new ProjectRemoval(source.hiddenFile);
   let opened = expanded;
   let items: Task[] = [],
-    needs = false,
     details = true,
     initialized = false;
   let stopped = false;
@@ -50,24 +65,35 @@ export function sidebar(
     task?: Task;
     project?: string;
     empty?: string;
+    plus?: number;
   };
   let rows: Row[] = [];
 
   function refresh() {
     issue = "";
+    updateLimits();
     if (source.poll) source.poll(read);
     else read();
   }
 
+  function updateLimits() {
+    if (!stopped && showLimits && source.limits)
+      limits = source.limits(() => {
+        updateLimits();
+        draw();
+      });
+  }
   function read() {
     if (stopped) return;
     try {
-      const previous = new Set(items.filter(action).map((t) => t.project));
+      const previous = new Set(
+        items.filter((t) => matchesView(t, view)).map((t) => t.project),
+      );
       items = source.read();
       removal.refresh(items);
       for (const t of items) projects.set(t.project, t.rank);
-      if (needs)
-        for (const t of items.filter(action))
+      if (view !== "all")
+        for (const t of items.filter((t) => matchesView(t, view)))
           if (!previous.has(t.project)) opened.add(t.project);
       if (!initialized && items.length) {
         const current = items.find((t) => t.active);
@@ -91,8 +117,7 @@ export function sidebar(
       stdout.write("\x1b[H\x1b[2JResize sidebar to 30 × 10");
       return;
     }
-    const urgent = items.filter(action);
-    const groups = groupsOf(items, needs, projects);
+    const groups = groupsOf(items, view, projects);
     const folded = !groups.some(
       ([name, tasks]) => tasks.length && opened.has(name),
     );
@@ -104,23 +129,20 @@ export function sidebar(
       live !== items.length
         ? live + "/" + items.length + " live  "
         : items.length + (items.length === 1 ? " task  " : " tasks  ");
-    const all = " All " + items.length + " ",
-      attention = " Needs you " + urgent.length + " ";
-    const filter = (s: string, on: boolean) =>
-      ink(s, on ? dark : muted, on, on ? sky : bar);
+    let tabLine = "",
+      last = 0;
+    for (const tab of filterTabs(items, w)) {
+      const on = tab.view === view;
+      tabLine +=
+        ink(" ".repeat(tab.start - last - 1), white, false, bar) +
+        ink(tab.text, on ? dark : muted, on, on ? sky : bar);
+      last = tab.end;
+    }
+    tabLine += ink(" ".repeat(w - last), white, false, bar);
     const frame = [
       ink(brand, yellow, true, dark) +
         ink(total.padStart(w - brand.length), muted, false, dark),
-      ink(" ", white, false, bar) +
-        filter(all, !needs) +
-        ink(" ", white, false, bar) +
-        filter(attention, needs) +
-        ink(
-          " ".repeat(Math.max(0, w - 2 - all.length - attention.length)),
-          white,
-          false,
-          bar,
-        ),
+      tabLine,
       label(
         " " + (busy || source.status?.() || ""),
         busy ? yellow : muted,
@@ -132,17 +154,8 @@ export function sidebar(
       const open = opened.has(project);
       const key = "project:" + project;
       const bg = key === selected ? focus : dark;
-      if (!tasks.length) {
-        if (removal.hidden.has(project)) continue;
-        const name = field(project, w - 7).trimEnd();
-        rows.push({
-          key,
-          empty: project,
-          text: label(`   ${name} (0)`, muted, bg),
-        });
-        continue;
-      }
-      const matrix = folded && w >= 42 && !needs;
+      if (!tasks.length && removal.hidden.has(project)) continue;
+      const matrix = !!tasks.length && folded && w >= 42 && view === "all";
       const badges = states.flatMap((state) => {
         const n = tasks.filter((t) => !t.offline && t.state === state).length;
         return (matrix && state[0] !== "unknown") ||
@@ -162,17 +175,27 @@ export function sidebar(
           ),
         )
         .join("");
-      const prefix = open ? " ▾ " : " ▸ ";
-      const count = needs
-        ? ` (${tasks.length}/${items.filter((t) => t.project === project).length})`
-        : ` (${tasks.length})`;
-      const space = w - 4 - badges.length * 4;
+      const prefix = !tasks.length ? "   " : open ? " ▾ " : " ▸ ";
+      const count =
+        view !== "all"
+          ? ` (${tasks.length}/${items.filter((t) => t.project === project).length})`
+          : ` (${tasks.length})`;
+      const space = w - 7 - badges.length * 4;
+      const title =
+        field(project, Math.max(2, space - count.length)).trimEnd() + count;
+      const full = field(title, space);
+      const blank = full.length - full.trimEnd().length;
+      const available = !tasks.length || tasks.some((t) => !t.offline);
       rows.push({
         key,
         project,
+        empty: tasks.length ? undefined : project,
+        plus: available ? 5 + space - blank : undefined,
         text:
           ink(prefix, muted, false, bg) +
-          ink(field(project + count, space), tasks[0].color, true, bg) +
+          ink(full.trimEnd(), tasks[0]?.color ?? muted, !!tasks.length, bg) +
+          ink(available ? " + " : "   ", sky, true, bg) +
+          ink(" ".repeat(blank), white, false, bg) +
           summary +
           ink(" ", white, true, bg),
       });
@@ -222,23 +245,49 @@ export function sidebar(
       rows.push({
         key: "",
         text: label(
-          "  " + (issue || (needs ? "No tasks need you" : "No tasks")),
+          "  " +
+            (issue ||
+              (view === "needs"
+                ? "No tasks need you"
+                : view === "running"
+                  ? "No agents running"
+                  : "No tasks")),
         ),
       });
-    const capacity = h - frame.length - 2;
+    const quotas = showLimits && h >= 16 ? quotaRows(limits, w, ink, demo) : [];
+    capacity = h - frame.length - quotas.length - 2;
     if (selected && !rows.some((r) => r.key === selected)) selected = "";
     scroll = Math.max(0, Math.min(scroll, rows.length - capacity));
     const page = rows.slice(scroll, scroll + capacity);
     const empty = page.find((r) => r.key === selected)?.empty;
     if (removal.pending !== empty) removal.pending = undefined;
     frame.push(...page.map((r) => r.text));
-    while (frame.length < h - 2) frame.push(label(""));
+    const art =
+      artwork &&
+      source.art &&
+      w >= 38 &&
+      capacity - page.length >= source.art.length
+        ? source.art
+        : [];
+    while (frame.length < h - 2 - quotas.length - art.length)
+      frame.push(label(""));
+    const margin = Math.floor((w - 38) / 2);
+    for (const line of art)
+      frame.push(
+        ink(" ".repeat(margin), white, false, slate) +
+          line +
+          ink(" ".repeat(w - 38 - margin), white, false, slate),
+      );
+    frame.push(...quotas);
     const range =
       rows.length > capacity
         ? `  ${scroll + 1}–${scroll + page.length} of ${rows.length}`
         : "";
     const prompt = removal.pending;
-    const message = issue || removal.message;
+    const message =
+      issue ||
+      removal.message ||
+      (rows.find((r) => r.key === selected)?.project ? "+ new terminal" : "");
     frame.push(
       label(
         prompt
@@ -253,10 +302,10 @@ export function sidebar(
         prompt
           ? " y remove   n/Esc cancel"
           : empty
-            ? " Del remove   Esc deselect"
+            ? " + terminal   Del remove"
             : w >= 40
-              ? " f filter   d details   c fold   o open"
-              : " f filter  d detail  c fold",
+              ? " f needs  g run  u limits  d info  c/o"
+              : " f needs  g run  u limits",
         prompt ? white : muted,
         bar,
       ),
@@ -311,13 +360,47 @@ export function sidebar(
     busy = "";
     read();
   }
-  function filter(on: boolean) {
-    needs = on;
-    opened = needs ? attentionGroups : expanded;
-    if (needs)
-      for (const task of items.filter(action)) opened.add(task.project);
+  function filter(next: View) {
+    view = next;
+    opened = sections[view];
+    if (view !== "all")
+      for (const task of items.filter((t) => matchesView(t, view)))
+        opened.add(task.project);
     scroll = 0;
     selected = "";
+  }
+  async function create(row?: Row) {
+    const project = row?.project ?? row?.task?.project;
+    if (!project || !source.create) {
+      issue = "Select a project first";
+      return;
+    }
+    const group = items.filter((t) => t.project === project);
+    const anchor = row?.task ?? projectTarget(group);
+    if (anchor?.offline || (!anchor && group.length)) {
+      issue = "Machine offline";
+      return;
+    }
+    busy = "Opening terminal…";
+    draw();
+    try {
+      if (!anchor) {
+        const fresh = source.verify ? await source.verify() : source.read();
+        if (fresh.some((t) => t.project === project))
+          throw new Error("Project changed");
+      }
+      await source.create(project, anchor);
+      filter("all");
+      expanded.add(project);
+      read();
+      const index = rows.findIndex((r) => r.project === project);
+      if (index >= 0) scroll = index;
+    } catch {
+      issue = "Check terminals before retrying.";
+    } finally {
+      busy = "";
+      read();
+    }
   }
   function move(direction: number) {
     const index = rows.findIndex((r) => r.key === selected);
@@ -326,7 +409,7 @@ export function sidebar(
       next += direction;
     if (!rows[next]) return;
     selected = rows[next].key;
-    scroll = Math.min(next, Math.max(scroll, next - (stdout.rows - 6)));
+    scroll = Math.min(next, Math.max(scroll, next - capacity + 1));
   }
   function input(data: string) {
     if (stopped) return;
@@ -360,23 +443,38 @@ export function sidebar(
     if (mouse) {
       const [, button, x, y] = mouse.map(Number);
       if (button === 64 || button === 65) scroll += button === 64 ? -3 : 3;
-      const allEnd = 7 + String(items.length).length;
-      if (button === 0 && y === 2 && x > 1 && x <= allEnd) filter(false);
-      if (
-        button === 0 &&
-        y === 2 &&
-        x > allEnd + 1 &&
-        x <= allEnd + 13 + String(items.filter(action).length).length
-      )
-        filter(true);
-      if (button === 0 && y >= 4 && y <= stdout.rows - 2) {
+      if (button === 0 && y === 2) {
+        const tab = filterTabs(items, stdout.columns).find(
+          (t) => x >= t.start && x <= t.end,
+        );
+        if (tab) filter(tab.view);
+      }
+      if (button === 0 && y >= 4 && y < 4 + capacity) {
+        const row = rows[scroll + y - 4];
         selected = "";
-        activate(rows[scroll + y - 4]);
+        if (row?.plus && Math.abs(x - row.plus) <= 1) void create(row);
+        else activate(row);
       }
     } else
       switch (data) {
         case "f":
-          filter(!needs);
+          filter(view === "needs" ? "all" : "needs");
+          break;
+        case "g":
+          filter(view === "running" ? "all" : "running");
+          break;
+        case "a":
+          filter("all");
+          break;
+        case "+":
+          void create(rows.find((r) => r.key === selected));
+          break;
+        case "u":
+          showLimits = !showLimits;
+          updateLimits();
+          break;
+        case "p":
+          artwork = !artwork;
           break;
         case "d":
           details = !details;

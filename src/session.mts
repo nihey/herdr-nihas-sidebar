@@ -1,3 +1,4 @@
+import { addTerminal } from "./terminal.mts";
 import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
 import {
@@ -63,11 +64,23 @@ export function liveSession(
         stdio: ["ignore", "pipe", "pipe"],
       }),
     );
+  const fetchSnapshot = async () =>
+    parse((await execute(herdr, snapshotArgs, opts)).stdout);
   return {
     groupFile,
+    async create(project: string, anchor?: Task) {
+      await addTerminal(project, anchor, {
+        file: groupFile,
+        snapshot: fetchSnapshot,
+        group: (label) => config.aliases.get(label.toLowerCase()) ?? label,
+        execute: async (args) =>
+          JSON.parse((await execute(herdr, [...prefix, ...args], opts)).stdout)
+            .result,
+      });
+    },
     snapshot,
     async read() {
-      const current = parse((await execute(herdr, snapshotArgs, opts)).stdout);
+      const current = await fetchSnapshot();
       return tasks(current, config, tabGroups(groupFile, current.panes));
     },
     async focus(task: Task) {

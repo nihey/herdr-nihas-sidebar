@@ -147,7 +147,7 @@ test("identical pane IDs merge under one project, sort by urgency and focus on t
   const { pool, focused } = pair(async () => [row("orbit-api")]);
   const items = await pool.verify();
   assert.deepEqual(
-    groupsOf(items, false).map(([name, rows]) => [
+    groupsOf(items, "all").map(([name, rows]) => [
       name,
       rows.map((t) => t.machine),
     ]),
@@ -206,7 +206,7 @@ test("offline rows stay visible, cannot receive focus or count as urgent, and re
   assert.equal(stale.offline, true);
   assert.equal(stale.active, false);
   assert.equal(action(stale), false);
-  assert.equal(groupsOf(pool.read(), true).length, 0);
+  assert.equal(groupsOf(pool.read(), "needs").length, 0);
   await assert.rejects(pool.focus(remote));
   await assert.rejects(pool.focus(stale));
   await pool.focus(local);

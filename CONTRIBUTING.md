@@ -14,13 +14,14 @@ npm run build
 npm test
 ```
 
-For a UI change, try a narrow terminal and one at least 44 columns wide. Expand **Orbit**, filter to **Needs you**, toggle details, fold everything and reopen a project. Check mouse and keyboard selection. Press **x** to take Studio offline, verify **Needs you** counts only reachable tasks and press **x** again to recover. If you need Herdr, use a fresh named session from an outer terminal. Include the versions you tested.
+For a UI change, try a narrow terminal and one at least 44 columns wide. Expand **Orbit**, filter to **Needs you**, toggle details, fold everything and reopen a project. Check mouse and keyboard selection, the Running tab, the quota toggle and terminal creation from a project and a specific task. Press **x** to take Studio offline, verify **Needs you** counts only reachable tasks and press **x** again to recover. If you need Herdr, use a fresh named session from an outer terminal. Include the versions you tested.
 
 ## Where to work
 
 - Edit grouping, parsing, priority and focus targets in `src/model.mts`. Add tests using fictional labels.
 - Keep tab classification in `src/tab-groups.mts` and command parsing in `src/group-command.mts`. Use a temporary `XDG_STATE_HOME` for integration checks. Never point tests at personal preferences.
 - Keep profile resolution and independent polling in `src/machines.mts`. Test with fictional profiles and duplicate pane IDs. For live integration, isolate both client preferences and test servers and use a synthetic image on an isolated clipboard.
+- Test quota providers with synthetic, numeric fixtures. Keep the status-line helper transparent to existing renderers. Test the **+** action only on disposable sessions.
 - Edit keyboard input and terminal rows in `src/sidebar.mts`. Keep refresh read-only and treat all labels and titles as untrusted text.
 - Edit the browser interaction in `site/app.ts`. Run `npm run build` and include the generated `docs/app.js`. The demo uses the same sample tasks as the terminal.
 - Keep startup and demo usage free of runtime npm dependencies.

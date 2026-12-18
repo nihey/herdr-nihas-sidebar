@@ -193,22 +193,48 @@ const tasks = [
     "color": "89d3ff"
   }
 ];
+const quotas = [["Demo quota left","5h","7d"],["Codex","82%","61%"],["Claude","47%","23%"],["Agy · Gemini","93%","76%"],["Agy · Claude/GPT","65%","52%"]];
 const root = document.querySelector("#screen");
 const list = document.querySelector("#list");
-const all = new Set(["Orbit"]);
-const needs = new Set();
-let filtering = false, details = true, disconnected = false, active = tasks.find((t) => t.active).paneId;
+const sections = {
+    all: new Set(["Orbit"]),
+    needs: new Set(),
+    running: new Set(),
+};
+let view = "all";
+let showLimits = true;
+let details = true, disconnected = false, active = tasks.find((t) => t.active).paneId;
 const offline = (t) => disconnected && t.machine === "Studio";
 const urgent = (t) => !offline(t) && ["blocked", "done"].includes(t.state[0]);
-const groups = () => [
-    ...new Set(tasks.filter((t) => !filtering || urgent(t)).map((t) => t.project)),
-];
-const expanded = () => (filtering ? needs : all);
+const running = (t) => !offline(t) && t.state[0] === "working";
+const visible = (t) => view === "all" || (view === "running" ? running(t) : urgent(t));
+const groups = () => [...new Set(tasks.filter(visible).map((t) => t.project))];
+const expanded = () => sections[view];
 function render() {
     const focused = root.contains(document.activeElement)
         ? document.activeElement?.id
         : undefined;
     list.replaceChildren();
+    const panel = document.getElementById("limits");
+    panel.hidden = !showLimits;
+    document
+        .getElementById("usage")
+        .setAttribute("aria-pressed", String(showLimits));
+    if (!panel.childNodes.length)
+        for (const row of quotas) {
+            const line = document.createElement("div");
+            for (const value of row) {
+                const span = document.createElement("span");
+                span.textContent = value;
+                if (parseInt(value) <= 25 && value.endsWith("%"))
+                    span.className = "low";
+                line.append(span);
+            }
+            panel.append(line);
+        }
+    document.getElementById("all").textContent = "All " + tasks.length;
+    document.getElementById("running").textContent =
+        "Running " + tasks.filter(running).length;
     document.querySelector("#needs").textContent =
         "Needs you " + tasks.filter(urgent).length;
     document.querySelector("#total").textContent = disconnected
@@ -224,26 +250,59 @@ function render() {
         const opened = expanded().has(project);
         const projectRows = tasks.filter((t) => t.project === project);
         const rows = projectRows
-            .filter((t) => !filtering || urgent(t))
+            .filter(visible)
             .sort((a, b) => Number(offline(a)) - Number(offline(b)));
         const button = document.createElement("button");
         button.id = "project-" + project;
-        button.className = "project";
+        const header = document.createElement("div");
+        header.className = "project";
+        button.className = "heading";
         button.setAttribute("aria-expanded", String(opened));
         button.style.color = "#" + rows[0].color;
-        const count = filtering
-            ? rows.length + "/" + projectRows.length
-            : rows.length;
+        const count = view !== "all" ? rows.length + "/" + projectRows.length : rows.length;
         button.textContent = (opened ? "▾ " : "▸ ") + project + " (" + count + ")";
+        const add = document.createElement("button");
+        add.className = "add";
+        add.id = "add-" + project;
+        add.textContent = "+";
+        add.title = "New terminal in " + project;
+        add.setAttribute("aria-label", add.title);
+        add.disabled = projectRows.every(offline);
+        add.onclick = () => {
+            const anchor = projectRows.find((t) => t.paneId === active && !offline(t)) ??
+                projectRows.find((t) => !offline(t));
+            if (!anchor)
+                return;
+            const id = "p" + (tasks.length + 1);
+            tasks.push({
+                ...anchor,
+                paneId: id,
+                title: "Terminal " + (tasks.length + 1),
+                agent: "",
+                state: ["shell", "No agent", "·", "b6cbd7"],
+            });
+            active = id;
+            sections.all.add(project);
+            filter("all");
+            const created = document.getElementById(id);
+            list.scrollTop +=
+                created.getBoundingClientRect().top -
+                    list.getBoundingClientRect().top -
+                    list.clientHeight / 2;
+            created.focus({ preventScroll: true });
+            document.getElementById("result").textContent =
+                "New demo terminal · " + project + " · " + anchor.machine;
+        };
+        header.append(button, add);
         for (const status of ["blocked", "done", "working", "idle", "shell"]) {
             const matching = rows.filter((t) => !offline(t) && t.state[0] === status);
             if (!matching.length ||
-                (!expanded().size && !filtering ? false : !urgent(matching[0])))
+                (!expanded().size && view === "all" ? false : !urgent(matching[0])))
                 continue;
             const badge = document.createElement("span");
             badge.textContent = matching[0].state[2] + " " + matching.length;
             badge.style.color = "#" + matching[0].state[3];
-            button.append(badge);
+            header.append(badge);
         }
         button.onclick = () => {
             if (opened)
@@ -252,7 +311,7 @@ function render() {
                 expanded().add(project);
             render();
         };
-        list.append(button);
+        list.append(header);
         if (!opened)
             continue;
         for (const task of rows) {
@@ -290,20 +349,18 @@ function render() {
     }
     if (focused)
         (document.getElementById(focused) ?? root).focus({ preventScroll: true });
-    document
-        .querySelector("#all")
-        .setAttribute("aria-pressed", String(!filtering));
-    document
-        .querySelector("#needs")
-        .setAttribute("aria-pressed", String(filtering));
+    for (const id of ["all", "needs", "running"])
+        document
+            .getElementById(id)
+            .setAttribute("aria-pressed", String(view === id));
     document
         .querySelector("#details")
         .setAttribute("aria-pressed", String(details));
 }
 function filter(value) {
-    filtering = value;
-    if (value)
-        groups().forEach((g) => needs.add(g));
+    view = value;
+    if (view !== "all")
+        groups().forEach((g) => expanded().add(g));
     list.scrollTop = 0;
     render();
 }
@@ -313,12 +370,22 @@ const actions = {
         document.querySelector("#result").textContent = disconnected
             ? "Desk jobs are still available."
             : "Studio reconnected.";
-        if (filtering)
-            filter(true);
+        if (view !== "all")
+            filter(view);
         else
             render();
     },
-    f: () => filter(!filtering),
+    f: () => filter(view === "needs" ? "all" : "needs"),
+    g: () => filter(view === "running" ? "all" : "running"),
+    a: () => filter("all"),
+    u: () => {
+        showLimits = !showLimits;
+        render();
+    },
+    "+": () => {
+        const heading = document.activeElement?.closest(".project");
+        heading?.querySelector(".add")?.click();
+    },
     d: () => {
         details = !details;
         render();
@@ -332,8 +399,8 @@ const actions = {
         render();
     },
 };
-document.querySelector("#all").onclick = () => filter(false);
-document.querySelector("#needs").onclick = () => filter(true);
+for (const id of ["all", "needs", "running"])
+    document.getElementById(id).onclick = () => filter(id);
 for (const button of root.querySelectorAll("[data-key]"))
     button.onclick = actions[button.dataset.key];
 root.addEventListener("keydown", (event) => {

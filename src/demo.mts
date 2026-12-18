@@ -50,3 +50,11 @@ export function demo(): Task[] {
       : "Desk",
   }));
 }
+
+// Fictional remaining balances for the offline demo and walkthrough.
+export const sampleLimits = {
+  Codex: { "5h": { left: 0.82 }, "7d": { left: 0.61 } },
+  Claude: { "5h": { left: 0.47 }, "7d": { left: 0.23 } },
+  "Agy · Gemini": { "5h": { left: 0.93 }, "7d": { left: 0.76 } },
+  "Agy · Claude/GPT": { "5h": { left: 0.65 }, "7d": { left: 0.52 } },
+};

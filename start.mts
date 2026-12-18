@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { join, resolve } from "node:path";
-import { configure, taskKey } from "./src/model.mts";
+import { configure, states, taskKey } from "./src/model.mts";
 import {
   clientArgs,
   ensureLocalServer,
@@ -32,11 +32,27 @@ async function start() {
     if (values.session || values.config)
       throw new Error("The demo only uses sample data.");
     const { sidebar } = await import("./src/sidebar.mts");
-    const { demo } = await import("./src/demo.mts");
+    const { demo, sampleLimits } = await import("./src/demo.mts");
     const items = demo();
     let offline = false;
     sidebar(
       {
+        limits: () => sampleLimits,
+        create(project, anchor) {
+          if (!anchor) return;
+          for (const item of items) item.active = false;
+          const n = items.length + 1;
+          items.push({
+            ...anchor,
+            project,
+            active: true,
+            paneId: "p" + n,
+            tabId: "t" + n,
+            title: "Terminal " + n,
+            agent: "",
+            state: states[5],
+          });
+        },
         read: () =>
           items
             .map((t) => ({ ...t, offline: offline && t.machine === "Studio" }))

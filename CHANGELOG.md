@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Filter working agents with Running, or press **g**. Use the project **+** button or press **+** to create a terminal in the intended project.
+- Toggle the local Codex, Claude and Agy quota panel with **u**. Include fictional limits and interactive controls in both demos.
+
 - Group jobs across saved Herdr machines by project. Show each task’s machine, switch clients on selection and preserve native image paste with Ctrl+V.
 - Keep unreachable tasks offline until their machine reconnects. Try the disconnect simulation in either demo.
 - Scope remote tab assignments by profile and named session with `herdr-group --machine LABEL`.

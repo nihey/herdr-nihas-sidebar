@@ -1,0 +1,106 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { demo } from "../src/demo.mts";
+import { addTerminal, projectTarget } from "../src/terminal.mts";
+import { setTabGroup, tabGroups } from "../src/tab-groups.mts";
+import { machinePool } from "../src/machines.mts";
+import type { Snapshot } from "../src/model.mts";
+
+function fixture(t: import("node:test").TestContext) {
+  const root = mkdtempSync(join(tmpdir(), "sidebar-add-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const file = join(root, "groups.json");
+  const source = { ...demo()[0], terminalId: "term-1" };
+  const pane = {
+    terminal_id: source.terminalId,
+    tab_id: source.tabId,
+    pane_id: source.paneId,
+    workspace_id: "w2",
+    cwd: "/projects/Orbit app",
+  };
+  const fresh = {
+    ...pane,
+    terminal_id: "term-2",
+    tab_id: "new",
+    pane_id: "new",
+  };
+  const snapshot: Snapshot = {
+    workspaces: [{ workspace_id: "w2", number: 2, label: "orbit-web" }],
+    panes: [pane],
+    tabs: [],
+    focused_pane_id: source.paneId,
+  };
+  const calls: string[][] = [];
+  const session = {
+    file,
+    snapshot: () => snapshot,
+    group: (name: string) => (name === "orbit-web" ? "Orbit" : name),
+    execute: async (args: string[]) => {
+      calls.push(args);
+      snapshot.panes.push(fresh);
+      return { root_pane: fresh };
+    },
+  };
+  return { source, snapshot, calls, session };
+}
+test("plus uses the active reachable terminal and validates folder, identity and project", async (t) => {
+  const { source, snapshot, calls, session } = fixture(t);
+  const active = { ...source, active: true };
+  assert.equal(projectTarget([source, active]), active);
+  assert.equal(projectTarget([{ ...active, offline: true }]), undefined);
+  for (const bad of [
+    { ...source, offline: true },
+    { ...source, terminalId: "other" },
+  ])
+    await assert.rejects(addTerminal("Orbit", bad, session));
+  await assert.rejects(addTerminal("Moved", source, session));
+  await addTerminal("Orbit", source, session);
+  assert.deepEqual(calls, [
+    [
+      "tab",
+      "create",
+      "--workspace",
+      "w2",
+      "--cwd",
+      "/projects/Orbit app",
+      "--focus",
+    ],
+  ]);
+  assert.equal(tabGroups(session.file, snapshot.panes).size, 0);
+});
+test("the new tab follows a manual assignment without changing the workspace", async (t) => {
+  const { source, snapshot, session } = fixture(t);
+  setTabGroup(session.file, snapshot.panes, source.tabId, "Design");
+  await addTerminal("Design", source, session);
+  assert.equal(tabGroups(session.file, snapshot.panes).get("new"), "Design");
+  assert.equal(snapshot.workspaces[0].label, "orbit-web");
+});
+test("plus on an empty group explicitly creates a workspace", async (t) => {
+  const { calls, session } = fixture(t);
+  await addTerminal("Web design", undefined, session);
+  assert.deepEqual(calls, [
+    ["workspace", "create", "--label", "Web design", "--focus"],
+  ]);
+});
+test("creation on a remote never falls back to the local host", async () => {
+  const made: string[] = [];
+  const pool = machinePool(
+    ["Desk", "Studio"].map((label) => ({
+      label,
+      read: async () => [demo()[0]],
+      focus: async () => {},
+      create: async () => {
+        made.push(label);
+      },
+    })),
+  );
+  const [, remote] = await pool.verify();
+  await pool.create("Orbit", remote);
+  await assert.rejects(pool.create("Orbit", { ...remote, offline: true }));
+  await assert.rejects(pool.create("Orbit", { ...remote, machine: "unknown" }));
+  await pool.create("Design");
+  assert.deepEqual(made, ["Studio", "Desk"]);
+});

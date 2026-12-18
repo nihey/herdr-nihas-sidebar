@@ -42,8 +42,9 @@
             ><a href="https://youtu.be/XpQGn39kf2Q">Watch 46s ↗</a>
           </div>
           <p class="note">
-            Try <b>Needs you</b>, then disconnect Studio to see which tasks are
-            still reachable on Desk.
+            Try <b>Running</b> to see active jobs. Click <b>+</b> next to a
+            project to open a demo terminal. Press <b>U</b> to toggle sample
+            limits.
           </p>
         </div>
         <div class="sample">
@@ -58,7 +59,8 @@
             </div>
             <div class="filters">
               <button id="all">All 12</button
-              ><button id="needs">Needs you 6</button>
+              ><button id="needs">Needs you 6</button
+              ><button id="running">Running 3</button>
             </div>
             <div class="connection">
               <span id="connection">2 machines online</span>
@@ -71,11 +73,14 @@
                 ></noscript
               >
             </div>
+            <div id="limits"></div>
             <div class="keys">
-              <button data-key="f"><kbd>F</kbd> filter</button
-              ><button id="details" data-key="d"><kbd>D</kbd> details</button
-              ><button data-key="c"><kbd>C</kbd> fold</button
-              ><button data-key="o"><kbd>O</kbd> open</button>
+              <button data-key="f"><kbd>F</kbd> needs</button>
+              <button data-key="g"><kbd>G</kbd> run</button>
+              <button data-key="u" id="usage"><kbd>U</kbd> limits</button>
+              <button id="details" data-key="d"><kbd>D</kbd> info</button>
+              <button data-key="c"><kbd>C</kbd> fold</button>
+              <button data-key="o"><kbd>O</kbd> open</button>
             </div>
           </div>
           <div id="result" role="status">

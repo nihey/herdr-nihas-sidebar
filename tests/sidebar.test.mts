@@ -14,7 +14,7 @@ import {
 import { sessionName } from "../src/session.mts";
 
 test("priority stays stable within each project", () => {
-  const result = groupsOf(demo(), false);
+  const result = groupsOf(demo(), "all");
   assert.deepEqual(
     result.map(([name]) => name),
     ["Orbit", "Beacon", "Atlas", "Workshop"],
@@ -26,7 +26,7 @@ test("priority stays stable within each project", () => {
   assert.equal(result[0][1][1].title, "Retry timeouts");
 });
 test("the filter removes quiet projects and keeps only requests and reviews", () => {
-  const groups = groupsOf(demo(), true);
+  const groups = groupsOf(demo(), "needs");
   assert.deepEqual(
     groups.map(([label, tasks]) => [label, tasks.length]),
     [
@@ -46,7 +46,7 @@ test("empty projects keep their position in All and have no focus targets", () =
   });
   const orbit = demo().find((t) => t.project === "Orbit" && action(t))!;
   const beacon = demo().find((t) => t.project === "Beacon" && action(t))!;
-  const all = (items: (typeof orbit)[]) => groupsOf(items, false, pinned);
+  const all = (items: (typeof orbit)[]) => groupsOf(items, "all", pinned);
   assert.deepEqual(all([]), [
     ["Orbit", []],
     ["Beacon", []],
@@ -55,8 +55,8 @@ test("empty projects keep their position in All and have no focus targets", () =
     ["Orbit", []],
     ["Beacon", [beacon]],
   ]);
-  assert.deepEqual(groupsOf([beacon], true, pinned), [["Beacon", [beacon]]]);
-  assert.deepEqual(groupsOf([], true, pinned), []);
+  assert.deepEqual(groupsOf([beacon], "needs", pinned), [["Beacon", [beacon]]]);
+  assert.deepEqual(groupsOf([], "needs", pinned), []);
   assert.deepEqual(all([beacon, orbit]), [
     ["Orbit", [orbit]],
     ["Beacon", [beacon]],
@@ -70,13 +70,13 @@ test("unmatched groups survive the last pane and sort after pinned groups", () =
     ["Atlas", 1],
   ]);
   const lone = { ...demo()[0], project: "Zulu", rank: 1 };
-  assert.deepEqual(groupsOf([lone], false, projects), [
+  assert.deepEqual(groupsOf([lone], "all", projects), [
     ["Orbit", []],
     ["Atlas", []],
     ["Zulu", [lone]],
   ]);
   assert.deepEqual(
-    groupsOf([], false, projects).map(([name]) => name),
+    groupsOf([], "all", projects).map(([name]) => name),
     ["Orbit", "Atlas", "Zulu"],
   );
 });

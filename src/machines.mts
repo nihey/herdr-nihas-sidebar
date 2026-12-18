@@ -135,6 +135,7 @@ export type Machine = {
   label: string;
   read: () => Promise<Task[]>;
   focus: (task: Task) => Promise<void>;
+  create?: (project: string, anchor?: Task) => Promise<void>;
 };
 
 type Entry = {
@@ -216,6 +217,22 @@ export function machinePool(machines: Machine[]) {
       if (entries.some((e) => e.status !== "online"))
         throw new Error("Cannot verify all machines.");
       return read();
+    },
+    async create(project: string, anchor?: Task) {
+      const entry =
+        anchor && multi
+          ? entries.find((e) => e.machine.label === anchor.machine)
+          : entries[0];
+      if (
+        !entry?.machine.create ||
+        entry.status !== "online" ||
+        anchor?.offline
+      )
+        throw new Error("Machine unavailable");
+      await entry.machine.create(project, anchor);
+      active = entry.machine.label;
+      if (entry.pending) await entry.pending;
+      await refresh(entry);
     },
     async focus(task: Task) {
       const entry = multi

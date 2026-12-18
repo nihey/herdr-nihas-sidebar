@@ -5,25 +5,27 @@
 
 **Find the agent waiting for you.** Group related [Herdr](https://herdr.dev/) workspaces across computers under one project, fold the quiet ones, and jump straight to the next task.
 
-[Interactive demo](https://nihey.github.io/herdr-sidebar/) · [Quick start](#quick-start) · [Shortcuts](#controls) · [Multiple machines](#one-project-across-machines) · [Image paste](#paste-images-into-a-chat) · [Project groups](#group-related-workspaces) · [Reclassify a tab](#reclassify-a-tab) · [Troubleshooting](#troubleshooting)
+[Interactive demo](https://nihey.github.io/herdr-sidebar/) · [Quick start](#quick-start) · [Shortcuts](#controls) · [Running and limits](#running-agents-and-quota-remaining) · [Multiple machines](#one-project-across-machines) · [Image paste](#paste-images-into-a-chat) · [Project groups](#group-related-workspaces) · [Reclassify a tab](#reclassify-a-tab) · [Troubleshooting](#troubleshooting)
 
 ## Everyday shortcuts
 
 Click the **left pane** for Projects or the **right pane** for Herdr. **Alt+Left** and **Alt+Right** switch sides. In Herdr, **Ctrl+B → c** means press Ctrl+B, release both keys, then press lowercase c.
 
-| I want to…                                   | What to do                                                                                                                                        |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Start a new agent session in a project group | Select a task in the group. Press **Ctrl+B → c**, accept or edit the tab name, then press **Enter**. Run `claude` or `codex` in the new terminal. |
-| Create a new project group                   | Press **Ctrl+B → Shift+N** for a workspace, then **Ctrl+B → Shift+W** to give it a unique name. Press **Enter**.                                  |
-| Group just one existing tab                  | Run `herdr-group --project "Design"` in that tab. A new name creates a group. [Set up the command](#set-up-herdr-group).                          |
-| Switch computers                             | In Projects, select a task on the other machine and press **Enter**. [Connect a machine](#one-project-across-machines).                           |
-| Paste a screenshot                           | In the chat on the right, press **Ctrl+V**. A remote chat may show an image path.                                                                 |
-| Find any terminal or agent                   | In Herdr, press **Ctrl+B → g**, then **/** to search. Use **↑ ↓** and **Enter**.                                                                  |
-| See every task                               | In Projects, click **All**, then press **o** to expand every group. Scroll to see the rest.                                                       |
-| Remove an empty group                        | In Projects, select its **(0)** heading, press **Delete**, then **y**. **n**, **Esc** or **Enter** cancels.                                       |
-| Leave and return later                       | Press **Alt+Q**. Run the same launcher command again to reattach.                                                                                 |
+| I want to…                        | What to do                                                                                                                                             |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Start another terminal in a group | Click **+** beside the project, or select a task and press **+**. Run `claude`, `codex` or `agy` there. In Herdr, **Ctrl+B → c** opens the tab dialog. |
+| See running agents                | Click **Running** or press **g**. Press **a** to see All.                                                                                              |
+| Check remaining quota             | Press **u**. [Connect the CLIs](#running-agents-and-quota-remaining) to see live data.                                                                 |
+| Create a new project group        | Press **Ctrl+B → Shift+N** for a workspace, then **Ctrl+B → Shift+W** to give it a unique name. Press **Enter**.                                       |
+| Group just one existing tab       | Run `herdr-group --project "Design"` in that tab. A new name creates a group. [Set up the command](#set-up-herdr-group).                               |
+| Switch computers                  | In Projects, select a task on the other machine and press **Enter**. [Connect a machine](#one-project-across-machines).                                |
+| Paste a screenshot                | In the chat on the right, press **Ctrl+V**. A remote chat may show an image path.                                                                      |
+| Find any terminal or agent        | In Herdr, press **Ctrl+B → g**, then **/** to search. Use **↑ ↓** and **Enter**.                                                                       |
+| See every task                    | In Projects, click **All**, then press **o** to expand every group. Scroll to see the rest.                                                            |
+| Remove an empty group             | In Projects, select its **(0)** heading, press **Delete**, then **y**. **n**, **Esc** or **Enter** cancels.                                            |
+| Leave and return later            | Press **Alt+Q**. Run the same launcher command again to reattach.                                                                                      |
 
-A new tab follows its **workspace's** group. If you assigned only the original tab to a different group, use `herdr-group --project "Design"` in the new tab too. For a group with no tasks, [create a matching workspace](#group-related-workspaces).
+**+** keeps the source task's group, including a manual tab assignment. **Ctrl+B → c** follows the workspace's group.
 
 [![Animated walkthrough showing Task Details and a jump from a review to its terminal](docs/walkthrough.gif)](https://youtu.be/XpQGn39kf2Q)
 
@@ -39,7 +41,7 @@ cd herdr-sidebar
 node start.mts --demo
 ```
 
-Press **f** to narrow twelve tasks to six. Click **Choose a migration**, or use the arrow keys and **Enter**. Press **x** to simulate Studio going offline and **x** again to restore it. Press **q** to exit. Workspace creation and tab assignment require a live session.
+Press **g** for the three working agents or **f** for the six tasks needing attention. Click **Choose a migration**, or use the arrow keys and **Enter**. Press **x** to simulate Studio going offline and **x** again to restore it. Press **q** to exit. Workspace creation and tab assignment require a live session.
 
 ### Connect to Herdr
 
@@ -52,6 +54,41 @@ node start.mts
 This starts or reattaches the named session `sidebar`. For a separate set of workspaces, run `node start.mts --session work`. The launcher reserves Herdr's `default` session. A fresh session starts in your current directory, so you can run the launcher by absolute path from a project folder.
 
 The launcher uses [herdr.toml](herdr.toml) and a private tmux server with [tmux.conf](tmux.conf). The right side of the tab bar shows the hostname of the machine running the Herdr server. The launcher leaves your existing configuration alone. Avoid sourcing this tmux config in a shared server because it forwards Ctrl+B to Herdr.
+
+### Running agents and quota remaining
+
+Click **Running** or press **g** in Projects to see only reachable agents Herdr reports as working. Plain terminals, idle agents, reviews and requests for input stay out of that count. Press **g** again or **a** for All. **f** still toggles Needs you.
+
+**Open a terminal with +.** Click the small **+** beside a project name, even when the group is folded. The button uses the active task in that group when possible, then the first reachable workspace by number. To choose a specific computer, workspace or directory, highlight its task with the arrow keys and press **+**. The sidebar opens a new terminal tab, switches to All and focuses Herdr. Run your agent in the new terminal.
+
+- The terminal uses the source pane's reported directory when available. A manual project assignment carries over to the new tab.
+- An empty heading creates a local workspace named for the group. To choose the initial directory yourself, use the [workspace command](#group-related-workspaces).
+- A group with only offline tasks has no active **+**. If a connection drops during creation, check All before trying again.
+
+**Show limits with u.** The panel above the shortcuts shows percentages **remaining** in the 5-hour and 7-day windows for accounts on the computer running the sidebar. Switching to a remote task keeps those local readings. A dash means the CLI did not report a current value. The panel needs 16 rows. Press **u** again to hide it. To show it at launch, add `"limits": true` next to `"projects"` in your local config. The offline demos always use sample numbers.
+
+| Row    | Source                                                                                                                                           |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Codex  | The installed Codex CLI's app server reports account rate limits through `account/rateLimits/read`. Windows are matched by duration.             |
+| Claude | The optional [Claude Code status line](https://code.claude.com/docs/en/statusline) integration below reads the limits supplied after a response. |
+| Agy    | `agy usage --json` reports separate Gemini and Claude/GPT pools. These are independent of the Claude Code row.                                   |
+
+While the live panel is visible, the sidebar requests usage from the local Codex and Agy CLIs every five minutes. Those CLIs use their normal account connections. The sidebar sends no prompts and reads no chat histories. Hide the panel to stop polling. It never runs usage commands on SSH hosts.
+
+#### Connect Claude Code
+
+For an existing status line, prefix its command in your local Claude Code settings with the helper below. Substitute an absolute path to the checkout. Keep your existing command after the pipe. For example, if the current command is `node ~/.claude/statusline.js`, use the following setting.
+
+```json
+{
+  "statusLine": {
+    "type": "command",
+    "command": "node /absolute/path/to/herdr-sidebar/src/claude-limits.mts --pipe | node ~/.claude/statusline.js"
+  }
+}
+```
+
+With no existing renderer, use just `node /absolute/path/to/herdr-sidebar/src/claude-limits.mts` without `--pipe`. The helper saves only numeric balances, resets and a timestamp in `herdr-sidebar/limits/claude.json` under the local state root. It forwards the original input to the next command only with `--pipe`. The sidebar ignores readings after their reset or 30 minutes without an update. Restore the previous command before removing the checkout.
 
 ### One project across machines
 
@@ -148,6 +185,9 @@ The count includes every pane, including plain shells. Every 2.5 seconds the sid
 | **Enter** or **Space**  | Toggle a group or focus a task. Agents focus their pane and shells focus their tab. |
 | **f**                   | Switch between **All** and **Needs you**                                            |
 | **x**                   | In the demo only, disconnect or reconnect Studio                                    |
+| **g / a**               | Toggle Running or return to All                                                     |
+| **+**                   | Create a terminal in the selected task or project                                   |
+| **u**                   | Show or hide the local quota panel                                                  |
 | **d**                   | Toggle the workspace and agent detail line                                          |
 | **c / o**               | Collapse or open all groups in this view                                            |
 | **Delete** then **y**   | Remove the selected empty heading after confirmation                                |
