@@ -1,0 +1,23 @@
+name: Bug report
+description: Describe an unexpected result with a small, anonymous example.
+title: "[Bug] "
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: OS, terminal, Herdr, tmux and Node versions
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce this?
+      description: Try the demo first. Replace real project names and titles with sample names. Never paste a session snapshot.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect and what happened?
+    validations:
+      required: true

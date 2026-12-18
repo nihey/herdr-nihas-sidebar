@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Herdr Sidebar · A project view for your terminal</title>
+    <meta
+      name="description"
+      content="Group your Herdr workspaces by project and find the agents waiting for you. Try the interactive sidebar, then run it locally with Node and tmux."
+    />
+    <link rel="canonical" href="https://nihey.github.io/herdr-sidebar/" />
+    <meta property="og:title" content="Herdr Sidebar" />
+    <meta
+      property="og:description"
+      content="Group projects. See waiting agents first. Try the live demo in your browser."
+    />
+    <meta
+      property="og:image"
+      content="https://nihey.github.io/herdr-sidebar/preview.png"
+    />
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="site.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="./"
+        ><img width="34" height="34" src="mark.svg" alt="" />Herdr Sidebar</a
+      ><a href="https://github.com/nihey/herdr-sidebar">GitHub ↗</a>
+    </header>
+    <main>
+      <section class="intro">
+        <div class="pitch">
+          <p class="overline">A PROJECT VIEW FOR HERDR</p>
+          <h1>Which task<br />needs <em>you?</em></h1>
+          <p>
+            Fold your workspaces into projects. See requests for input first,
+            then finished work ready for review.
+          </p>
+          <div class="actions">
+            <a class="primary" href="#start">Run locally ↓</a
+            ><a href="https://github.com/nihey/herdr-sidebar#controls"
+              >Controls ↗</a
+            >
+          </div>
+          <p class="note">
+            Try <b>Needs you</b> in the demo. Click a project name to fold it.
+          </p>
+        </div>
+        <div class="sample">
+          <div
+            id="screen"
+            role="region"
+            aria-label="Interactive sidebar with sample projects"
+          >
+            <div class="bar">
+              <strong>Projects</strong> <span>12 tasks</span>
+            </div>
+            <div class="filters">
+              <button id="all">All 12</button
+              ><button id="needs">Needs you 6</button>
+            </div>
+            <div id="list">
+              <noscript
+                ><a href="walkthrough.gif"
+                  >View the animated walkthrough</a
+                ></noscript
+              >
+            </div>
+            <div class="keys">
+              <button data-key="f"><kbd>F</kbd> filter</button
+              ><button id="details" data-key="d"><kbd>D</kbd> details</button
+              ><button data-key="c"><kbd>C</kbd> fold</button
+              ><button data-key="o"><kbd>O</kbd> open</button>
+            </div>
+          </div>
+          <div id="result" role="status">
+            Interactive demo · fictional workspaces
+          </div>
+        </div>
+      </section>
+      <section id="start">
+        <p class="overline">QUICK START</p>
+        <h2>Try it in your terminal.</h2>
+        <p>The demo needs only Node 22.18+ or 24. It runs on sample data.</p>
+        <div class="shell">
+          <pre>
+git clone https://github.com/nihey/herdr-sidebar.git
+cd herdr-sidebar
+node start.mts --demo</pre>
+          <button id="copy">Copy</button>
+        </div>
+        <p>
+          Press <kbd>Q</kbd> to exit. With
+          <a href="https://herdr.dev/">Herdr</a> and tmux installed, run
+          <code>node start.mts</code> from an outer terminal. This opens a
+          separate named session.
+        </p>
+        <a
+          href="https://github.com/nihey/herdr-sidebar#group-related-workspaces"
+          >Set up your projects ↗</a
+        >
+      </section>
+    </main>
+    <footer>
+      <a href="https://github.com/nihey/herdr-sidebar#controls"
+        >Keyboard shortcuts</a
+      ><a
+        href="https://github.com/nihey/herdr-sidebar/blob/main/CONTRIBUTING.md"
+        >Contribute</a
+      ><a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>
+    </footer>
+  </body>
+</html>

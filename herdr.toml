@@ -1,0 +1,27 @@
+onboarding = false
+
+[ui]
+sidebar_start_collapsed = true
+sidebar_collapsed_mode = "hidden"
+status_indicators = "symbols"
+
+[theme.custom]
+sidebar_bg = "#2c3e50"
+panel_bg = "#243748"
+active_row_bg = "#445560"
+selection_bg = "#204664"
+surface0 = "#445560"
+surface1 = "#536d80"
+surface_dim = "#213243"
+overlay0 = "#b6cbd7"
+overlay1 = "#cce2ed"
+text = "#eeffff"
+subtext0 = "#c5dbe3"
+accent = "#59abe3"
+blue = "#84c8f3"
+green = "#a2ded0"
+teal = "#83d8f5"
+yellow = "#f7ca18"
+red = "#ffa99f"
+peach = "#ffbf88"
+mauve = "#c2baff"

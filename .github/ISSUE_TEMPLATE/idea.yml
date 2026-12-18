@@ -1,0 +1,16 @@
+name: Feature request
+description: Propose a change to the sidebar workflow.
+body:
+  - type: textarea
+    id: workflow
+    attributes:
+      label: Which task takes too many steps?
+      description: Give an example using fictional project and workspace names.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: How should the keyboard or mouse behave?
+    validations:
+      required: true

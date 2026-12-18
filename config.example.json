@@ -1,0 +1,6 @@
+{
+  "projects": [
+    { "name": "Orbit", "labels": ["orbit-web", "orbit-api"] },
+    { "name": "Beacon", "labels": ["beacon", "beacon-cli"] }
+  ]
+}
