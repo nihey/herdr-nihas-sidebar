@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Show the server hostname on the right side of the Herdr tab bar.
 - Show fictional projects and terminal output in the walkthrough and video.
 - Keep empty project headings in All. Select an empty heading and confirm with Delete then y to hide it across restarts.
 - Assign one tab to a project by directory or name with `herdr-group`. Preview matches, list tab IDs and reset assignments without moving terminals.

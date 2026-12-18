@@ -49,7 +49,7 @@ node start.mts
 
 This starts or reattaches the named session `sidebar`. For a separate set of workspaces, run `node start.mts --session work`. The launcher reserves Herdr's `default` session. A fresh session starts in your current directory, so you can run the launcher by absolute path from a project folder.
 
-The launcher uses [herdr.toml](herdr.toml) and a private tmux server with [tmux.conf](tmux.conf). It leaves your existing configuration alone. Avoid sourcing this tmux config in a shared server because it forwards Ctrl+B to Herdr.
+The launcher uses [herdr.toml](herdr.toml) and a private tmux server with [tmux.conf](tmux.conf). The right side of the tab bar shows the hostname of the machine running the Herdr server. The launcher leaves your existing configuration alone. Avoid sourcing this tmux config in a shared server because it forwards Ctrl+B to Herdr.
 
 ### Set up herdr-group
 

@@ -4,6 +4,7 @@ onboarding = false
 sidebar_start_collapsed = true
 sidebar_collapsed_mode = "hidden"
 status_indicators = "symbols"
+tab_bar_right = [{ type = "hostname" }]
 
 [theme.custom]
 sidebar_bg = "#2c3e50"
