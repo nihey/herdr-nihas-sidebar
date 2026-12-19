@@ -11,6 +11,9 @@ export type Limits = Partial<Record<Provider, Partial<Record<Window, Quota>>>>;
 export type Panel = Limits & {
   codexStatus?:
     "loading" | "cached" | "retrying" | "sign in" | "no CLI" | "no data";
+  codexCheckedAt?: number;
+  agyCheckedAt?: number;
+  claudeCheckedAt?: number;
 };
 
 function fraction(left: unknown, reset: unknown): Quota | undefined {
@@ -113,8 +116,9 @@ export function quotaRows(
     bg = "213243";
   const col = width >= 38 ? 9 : 6;
   const nameWidth = width - 2 * col - 2;
+  const now = Date.now();
   function value(q: Quota | undefined, omitted: boolean) {
-    const text = !q && omitted ? "n/a" : percent(q);
+    const text = !q && omitted ? "n/a" : percent(q, now / 1000);
     const color =
       text === "—" || text === "n/a"
         ? muted
@@ -140,7 +144,22 @@ export function quotaRows(
     ...providers.map((name) => {
       const row = data[name];
       const status = name === "Codex" ? data.codexStatus : undefined;
-      const label = status ? name + " · " + status : name;
+      const checkedAt =
+        name === "Codex"
+          ? data.codexCheckedAt
+          : name === "Claude"
+            ? data.claudeCheckedAt
+            : data.agyCheckedAt;
+      let label = status ? name + " · " + status : name;
+      if (!status && row && checkedAt != null && checkedAt <= now) {
+        const seconds = Math.floor((now - checkedAt) / 1000);
+        const age =
+          seconds < 60 ? seconds + "s" : Math.floor(seconds / 60) + "m";
+        const timed = name + " · " + age;
+        if (timed.length <= nameWidth) label = timed;
+        else if (name.length + 1 + age.length <= nameWidth)
+          label = name + " " + age;
+      }
       const omitted = name === "Codex" && !!(row?.["5h"] || row?.["7d"]);
       return (
         ink(" " + label.padEnd(nameWidth), muted, false, bg) +

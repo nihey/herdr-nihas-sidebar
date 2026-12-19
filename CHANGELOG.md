@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Refresh visible Codex and Agy quotas about once a minute, at quota resets and on **r**. Show how old each reading is, including the last Claude status-line update.
+
 - Rename the repository, desktop layout and mod to `herdr-nihas-sidebar`. Existing terminal sessions keep their state directory.
 
 - Add a native [Herdr App layout](herdr-nihas-sidebar/RECIPE.md) with project groups across machines, live filters, per-project terminal creation and compact rows.

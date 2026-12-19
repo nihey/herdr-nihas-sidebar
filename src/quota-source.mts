@@ -92,7 +92,7 @@ export async function readAgy() {
   return agyLimits(JSON.parse(stdout));
 }
 
-export function readClaude(): Limits {
+export function readClaude(): Panel {
   try {
     const data = readState(statePath("limits", "claude.json")) as {
       at: number;
@@ -104,14 +104,30 @@ export function readClaude(): Limits {
       Date.now() >= data.at &&
       Date.now() - data.at < 30 * 60_000
     )
-      return { Claude: data.limits };
+      return { Claude: data.limits, claudeCheckedAt: data.at };
   } catch {
     /* No recent status line. */
   }
   return {};
 }
 
-const interval = 5 * 60_000;
+const interval = 60_000;
+const manualCooldown = 10_000;
+const maxBackoff = 5 * 60_000;
+const cacheLifetime = 15 * 60_000;
+
+// Either window can roll over first. Ignore resets already in the past so
+// a lagging provider cannot start a tight loop from its own completion.
+function nextCheck(checked: number, limits: Limits) {
+  let next = checked + interval;
+  for (const row of Object.values(limits)) {
+    for (const q of Object.values(row ?? {})) {
+      if (q?.reset && q.reset * 1000 > checked)
+        next = Math.min(next, q.reset * 1000);
+    }
+  }
+  return next;
+}
 
 // Keep only a recent reading in memory. A successful response replaces both
 // windows together, since a different account may report weekly usage only.
@@ -127,7 +143,7 @@ export function codexPoll(read = readCodex, now = Date.now) {
     const time = now();
     if (
       last &&
-      (time - checked >= 3 * interval ||
+      (time - checked >= cacheLifetime ||
         !Object.values(last).some((q) => percent(q, time / 1000) !== "—"))
     ) {
       last = undefined;
@@ -136,7 +152,7 @@ export function codexPoll(read = readCodex, now = Date.now) {
     }
     if (!pending && (time >= next || (manual && time >= manualAfter))) {
       pending = true;
-      manualAfter = time + 10_000;
+      manualAfter = time + manualCooldown;
       if (!last) status = "loading";
       void read()
         .then(
@@ -150,7 +166,7 @@ export function codexPoll(read = readCodex, now = Date.now) {
                 ? Codex
                 : undefined;
             status = last ? undefined : "no data";
-            next = checked + interval;
+            next = nextCheck(checked, { Codex });
             retry = 30_000;
           },
           (error) => {
@@ -158,8 +174,8 @@ export function codexPoll(read = readCodex, now = Date.now) {
               error instanceof CodexUnavailable ? error.reason : "retrying";
             if (reason !== "retrying") last = undefined;
             status = last ? "cached" : reason;
-            next = now() + (reason === "retrying" ? retry : interval);
-            retry = Math.min(interval, 2 * retry);
+            next = now() + (reason === "retrying" ? retry : maxBackoff);
+            retry = Math.min(maxBackoff, 2 * retry);
           },
         )
         .finally(() => {
@@ -167,26 +183,49 @@ export function codexPoll(read = readCodex, now = Date.now) {
           notify();
         });
     }
-    return { Codex: last, codexStatus: status };
+    return {
+      Codex: last,
+      codexStatus: status,
+      codexCheckedAt: last ? checked : undefined,
+    };
   };
 }
 
 // Invoked only while the local quota panel is visible. Never wait on a
 // provider in the input or refresh path, and never run a prompt.
-export function localLimits() {
-  let next = 0;
-  const codex = codexPoll();
-  let agy: Limits = {};
-  return (notify: () => void, manual = false) => {
-    if (Date.now() >= next) {
-      next = Date.now() + interval;
-      void readAgy()
-        .catch(() => ({}))
-        .then((result) => {
-          agy = result;
+export function localLimits({
+  codex = readCodex,
+  agy = readAgy,
+  claude = readClaude,
+  now = Date.now,
+} = {}) {
+  let next = 0,
+    manualAfter = 0,
+    pending = false;
+  const pollCodex = codexPoll(codex, now);
+  let lastAgy: Panel = {};
+  return (notify: () => void, manual = false): Panel => {
+    const time = now();
+    if (!pending && (time >= next || (manual && time >= manualAfter))) {
+      pending = true;
+      manualAfter = time + manualCooldown;
+      void agy()
+        .then(
+          (result) => {
+            const checked = now();
+            lastAgy = { ...result, agyCheckedAt: checked };
+            next = nextCheck(checked, result);
+          },
+          () => {
+            lastAgy = {};
+            next = now() + interval;
+          },
+        )
+        .finally(() => {
+          pending = false;
           notify();
         });
     }
-    return { ...codex(notify, manual), ...agy, ...readClaude() };
+    return { ...pollCodex(notify, manual), ...lastAgy, ...claude() };
   };
 }

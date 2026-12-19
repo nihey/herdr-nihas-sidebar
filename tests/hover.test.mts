@@ -129,3 +129,37 @@ for (const width of [32, 44]) {
     }
   });
 }
+
+test("showing the quota panel asks for fresh readings and hidden panels do not poll", (t) => {
+  const { send, stdout, frame } = terminal(t);
+  const requests: boolean[] = [];
+  sidebar(
+    {
+      read: () => [],
+      focus: () => assert.fail("Unexpected focus change"),
+      limits: (_notify, manual) => {
+        requests.push(manual);
+        return { Codex: { "7d": { left: manual ? 0.56 : 0.76 } } };
+      },
+    },
+    false,
+  );
+  try {
+    send("r");
+    assert.deepEqual(requests, []);
+    send("u");
+    assert.match(stripVTControlCharacters(frame()), /56%/);
+    send("r");
+    send("u");
+    send("r");
+    stdout.rows = 15;
+    send("u");
+    send("r");
+    assert.deepEqual(requests, [true, true]);
+    stdout.rows = 24;
+    stdout.emit("resize");
+    assert.deepEqual(requests, [true, true, true]);
+  } finally {
+    send("\x03");
+  }
+});

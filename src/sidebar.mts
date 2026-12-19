@@ -45,6 +45,9 @@ export function sidebar(
   };
   let view: View = "all";
   let showLimits = source.showLimits ?? demo;
+  const limitsVisible = () =>
+    showLimits && stdout.columns >= 30 && stdout.rows >= 16;
+  let wasVisible = false;
   let artwork = false;
   let capacity = 0;
   let limits: Panel = {};
@@ -106,11 +109,19 @@ export function sidebar(
   }
 
   function updateLimits(manual = false) {
-    if (!stopped && showLimits && source.limits)
+    const visible = limitsVisible();
+    const justShown = visible && !wasVisible;
+    wasVisible = visible;
+    if (!stopped && visible && source.limits)
       limits = source.limits(() => {
         updateLimits();
         draw();
-      }, manual);
+      }, manual || justShown);
+  }
+
+  function resize() {
+    if (limitsVisible() !== wasVisible) updateLimits();
+    draw();
   }
   function read() {
     if (stopped) return;
@@ -284,7 +295,7 @@ export function sidebar(
                   : "No tasks")),
         ),
       });
-    const quotas = showLimits && h >= 16 ? quotaRows(limits, w, ink, demo) : [];
+    const quotas = limitsVisible() ? quotaRows(limits, w, ink, demo) : [];
     capacity = h - frame.length - quotas.length - 2;
     if (selected && !rows.some((r) => r.key === selected)) selected = "";
     scroll = Math.max(0, Math.min(scroll, rows.length - capacity));
@@ -587,7 +598,7 @@ export function sidebar(
     process.off("SIGTERM", close);
     process.off("SIGINT", close);
     clearInterval(timer);
-    stdout.off("resize", draw);
+    stdout.off("resize", resize);
   }
   if (!stdin.isTTY || !stdout.isTTY) throw new Error("A terminal is required");
   stdin.setRawMode(true);
@@ -620,7 +631,7 @@ export function sidebar(
   stdin.on("data", onData);
   process.once("SIGTERM", close);
   process.once("SIGINT", close);
-  stdout.on("resize", draw);
+  stdout.on("resize", resize);
   if (source.poll) read();
   refresh();
   const timer = setInterval(refresh, 2500);

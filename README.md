@@ -108,7 +108,9 @@ The button uses the active task in that group when possible, then the first reac
 | Claude | The optional [Claude Code status line](https://code.claude.com/docs/en/statusline) integration below reads the limits supplied after a response. |
 | Agy    | `agy usage --json` reports separate Gemini and Claude/GPT pools. These are independent of the Claude Code row.                                   |
 
-While the live panel is visible, the sidebar requests usage from the local Codex and Agy CLIs every five minutes. Press **r** in Projects to refresh Codex sooner. Repeated requests within ten seconds share the last check. Those CLIs use their normal account connections. The sidebar sends no prompts and reads no chat histories. Hide the panel to stop polling. It never runs usage commands on SSH hosts.
+While the live panel is visible, Codex and Agy refresh independently about once a minute and when a reported quota window resets. Press **r** in Projects or reopen the panel with **u** to check both sooner. Each provider shares an in-flight request and skips manual checks within ten seconds of the last start. Hiding the panel or shrinking it below 30 columns or 16 rows stops new checks.
+
+**Reading age.** A label like `Codex · 12s` means the CLI returned that reading 12 seconds ago. Both Agy rows share a timestamp, shown where space permits. Claude’s age comes from its last status-line update. Refreshing rereads that local file and cannot force Claude Code to report new usage. The sidebar sends no prompts, reads no chat histories and runs no usage commands on SSH hosts.
 
 **Reading the Codex row.** Some accounts report just the weekly window. `n/a` in the other column means Codex omitted it. After a temporary failure, the sidebar retries after 30 seconds, then backs off to five minutes. `cached` marks a previous reading kept in memory for up to 15 minutes, subject to its reset time. For `sign in`, run `codex login` on the computer displaying Projects. For `no CLI`, check that `codex` is on the launcher's PATH. `no data` means the CLI returned no usable window.
 
