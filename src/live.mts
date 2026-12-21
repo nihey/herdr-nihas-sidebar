@@ -11,6 +11,7 @@ import { configure } from "./model.mts";
 import { statePath } from "./state.mts";
 import { liveSession, sessionName } from "./session.mts";
 import { sidebar } from "./sidebar.mts";
+import { playStarSound } from "./star-sounds.mts";
 
 const [herdr, name, file, right] = process.argv.slice(2);
 const config = existsSync(file)
@@ -66,6 +67,7 @@ sidebar(
     showLimits: config.limits,
     pinned: config.pinned,
     favoritesFile: statePath(sessionName(name), "favorites.json"),
+    starSound: playStarSound,
     hiddenFile: statePath(sessionName(name), "hidden-projects.json"),
   },
   false,

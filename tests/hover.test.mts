@@ -341,3 +341,133 @@ test("damaged favorites never hide tasks or get overwritten", (t) => {
     send("\x03");
   }
 });
+
+test("only starred transitions play, even in a folded or filtered view", (t) => {
+  const { send, frame } = terminal(t);
+  const sounds: string[] = [];
+  let item = chat("one", "term");
+  sidebar(
+    {
+      read: () => [item],
+      focus: () => {},
+      starSound: (cue) => sounds.push(cue),
+    },
+    false,
+  );
+  const change = (state: (typeof states)[number]) => {
+    item = { ...item, state };
+    send("rr");
+  };
+  try {
+    change(states[0]); // Unstarred input prompt.
+    send("srcg");
+    assert.deepEqual(sounds, []);
+    change(states[2]);
+    change(states[0]);
+    change(states[2]);
+    change(states[1]);
+    change(states[3]); // Reviewing a result only clears the badge.
+    assert.deepEqual(sounds, ["request", "stop"]);
+    change(states[2]);
+    change(states[3]); // Focused chats can return straight to idle.
+    assert.deepEqual(sounds, ["request", "stop", "stop"]);
+    send("m");
+    assert.match(stripVTControlCharacters(frame()), /Star sounds off/);
+    change(states[0]);
+    send("mr");
+    assert.deepEqual(sounds, ["request", "stop", "stop"]);
+    change(states[2]);
+    item = { ...chat("", "term"), agent: "", state: states[5] };
+    send("rr");
+    assert.deepEqual(sounds, ["request", "stop", "stop", "stop"]);
+  } finally {
+    send("\x03");
+  }
+});
+
+test("restoration and reconnection stay quiet, then a fresh request rings once", (t) => {
+  const { send } = terminal(t);
+  const favoritesFile = preferences(t);
+  const sounds: string[] = [];
+  let row = {
+    ...chat("one", "term"),
+    state: states[2] as (typeof states)[number],
+    offline: false,
+  };
+  let missing = false;
+  const source = {
+    read: () => (missing ? [] : [row]),
+    focus: () => {},
+    favoritesFile,
+    starSound: (cue: string) => sounds.push(cue),
+  };
+  sidebar(source, false);
+  send("s\x03");
+  row.state = states[0];
+  sidebar(source, false);
+  try {
+    send("r");
+    row.offline = true;
+    send("r");
+    row.offline = false;
+    row.state = states[1];
+    send("r");
+    missing = true;
+    send("r");
+    missing = false;
+    row.state = states[0];
+    send("r");
+    row = { ...row, ...chat("one", "changed"), state: states[1] };
+    send("r");
+    row = { ...row, ...chat("new", "changed"), state: states[0] };
+    send("rr");
+    assert.deepEqual(sounds, []);
+    send("s");
+    row.state = states[2];
+    send("r");
+    row.state = states[0];
+    send("rr");
+    assert.deepEqual(sounds, ["request"]);
+    send("s");
+    row.state = states[1];
+    send("rr");
+    assert.deepEqual(sounds, ["request"]);
+  } finally {
+    send("\x03");
+  }
+});
+
+test("simultaneous changes favor a request, demos stay silent", (t) => {
+  const { send } = terminal(t);
+  const sounds: string[] = [];
+  for (const demoMode of [true, false]) {
+    const first = {
+      ...chat("one", "term1"),
+      machine: "Desk",
+      state: states[2] as (typeof states)[number],
+    };
+    const second = {
+      ...chat("two", "term2"),
+      machine: "Studio",
+      active: false,
+      state: states[2] as (typeof states)[number],
+    };
+    sidebar(
+      {
+        read: () => [first, second],
+        focus: () => {},
+        starSound: (cue) => sounds.push(cue),
+      },
+      demoMode,
+    );
+    try {
+      send("sjjjs"); // The active task and the other machine's row.
+      first.state = states[1];
+      second.state = states[0];
+      send("rr");
+      assert.deepEqual(sounds, demoMode ? [] : ["request"]);
+    } finally {
+      send("\x03");
+    }
+  }
+});

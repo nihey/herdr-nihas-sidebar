@@ -1,5 +1,6 @@
 import { filterTabs, matchesView, type View } from "./views.mts";
 import { loadFavorites, setFavorite } from "./favorites.mts";
+import { starSoundFor, type StarSound } from "./star-sounds.mts";
 import { quotaRows, type Panel } from "./limits.mts";
 import { projectTarget } from "./terminal.mts";
 import { ProjectRemoval } from "./project-removal.mts";
@@ -27,6 +28,7 @@ export function sidebar(
     pinned?: ReadonlyMap<string, number>;
     hiddenFile?: string;
     favoritesFile?: string;
+    starSound?: (cue: StarSound) => void;
   },
   demo: boolean,
 ) {
@@ -57,6 +59,8 @@ export function sidebar(
   const projects = new Map(source.pinned);
   const removal = new ProjectRemoval(source.hiddenFile);
   const favoritesFile = demo ? undefined : source.favoritesFile;
+  const sound = demo ? undefined : source.starSound;
+  let soundMuted = false;
   let favorites = new Set<string>();
   const favoriteKey = (t: Task) => (demo ? taskKey(t) : t.favoriteId);
   let opened = expanded;
@@ -171,7 +175,12 @@ export function sidebar(
           issue = "Cannot read favorites";
         }
       }
-      items = markFavorites(source.read());
+      const next = markFavorites(source.read());
+      if (sound && !soundMuted) {
+        const cue = starSoundFor(items, next);
+        if (cue) sound(cue);
+      }
+      items = next;
       removal.refresh(items);
       for (const t of items) projects.set(t.project, t.rank);
       if (view !== "all")
@@ -404,6 +413,12 @@ export function sidebar(
         : "";
     const prompt = removal.pending;
     const shortcuts = [
+      ...(sound
+        ? [
+            " s star  S starred  f needs  g run  u limits  d info  c/o  m " +
+              (soundMuted ? "unmute" : "mute"),
+          ]
+        : []),
       " s star  S starred  f needs  g run  u limits  d info  c/o",
       " s star  S ★  f needs  g run  u limits  d info",
       " s star  S ★  f needs  g run  u limits",
@@ -598,6 +613,12 @@ export function sidebar(
           break;
         case "S":
           filter(view === "starred" ? "all" : "starred");
+          break;
+        case "m":
+          if (sound) {
+            soundMuted = !soundMuted;
+            issue = soundMuted ? "Star sounds off" : "Star sounds on";
+          }
           break;
         case "s":
           toggleFavorite(

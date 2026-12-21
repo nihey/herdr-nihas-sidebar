@@ -97,6 +97,10 @@ The **★** filter shows starred tasks across projects, including idle chats and
 
 When Herdr reports a conversation ID, a star follows that chat if you resume it in a different pane on the same machine and Herdr session. Otherwise it applies to the current terminal ID. Closed chats disappear from the list until reopened. Both offline demos keep stars only until you exit or reload.
 
+**Listen for starred sessions.** While Projects is open, a [rising chime](src/sounds/request.wav) means a starred agent needs input. A [falling chime](src/sounds/stop.wav) means it reached Review, went from Working to Idle, or exited to a shell during work or an input request. Press **m** in Projects to mute or restore these sounds for this launch. Herdr can still play its own notifications.
+
+The sidebar checks all groups every 2.5 seconds, including folded and filtered tasks. Requests take priority if both events arrive in one refresh. Startup, reconnection and closing a pane stay quiet. Changes between polls can be missed. Audio plays on the sidebar computer using `pw-play`, `paplay` or `aplay` on Linux and `afplay` on macOS. The demos stay silent.
+
 Click **Running** or press **g** in Projects to see only reachable agents Herdr reports as working. Plain terminals, idle agents, reviews and requests for input stay out of that count. Press **g** again or **a** for All. **f** still toggles Needs you.
 
 **Open a terminal with +.** Hover over the **+** beside a project to see `New terminal [+]`. Click it even when the group is folded. For the keyboard shortcut, focus Projects with **Alt+Left**, select a heading or task with the arrow keys and press **+**. Hovering leaves the keyboard selection and the active pane alone.
@@ -234,6 +238,7 @@ The count includes every pane, including plain shells. Every 2.5 seconds the sid
 | **g / a**                | Toggle Running or return to All                                                               |
 | **s** or click **☆ / ★** | Star or unstar the selected task. With no selection, **s** uses the active task in this view. |
 | **Shift+S**              | Toggle the **★ Starred** filter                                                               |
+| **m**                    | Mute or restore star sounds for this launch                                                   |
 | **+**                    | Create a terminal in the selected task or project                                             |
 | **u**                    | Show or hide the local quota panel                                                            |
 | **d**                    | Toggle the workspace and agent detail line                                                    |

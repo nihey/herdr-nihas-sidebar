@@ -10,6 +10,8 @@ Keep the original `herdr-sidebar` state directory in `src/state.mts` for compati
 
 Starred is a separate filter. Keep project order and urgency unchanged. Use the provider and conversation ID when available, falling back to the terminal ID. Scope by local session, remote profile and remote session. Persist only hashes on explicit toggles. Last-known offline favorites stay visible and read-only. Keep demo stars in memory.
 
+Star sounds compare consecutive live snapshots across all projects, independent of the current view. Keep startup, reconnection, repeated states and demos silent. Play bundled audio locally without passing task data to players. Leave Herdr's native notifications alone.
+
 Tab assignments override workspace labels in the view. Scope them to a named session, tab ID and matching terminal identity. Only explicit commands may write assignments. Keep paths and titles out of saved state.
 
 Use opt-in saved machine labels only. Route reads and focus by profile ID, and attach the native Herdr client to its named session for remote image paste. Isolate the native client’s profile store so it cannot auto-connect unrelated profiles. Preserve the original state environment for the named server and its shells. Keep Ctrl+V free in tmux. Poll hosts independently. Include machine and terminal identity in task selection and scope remote assignments by profile and session. Exclude stale rows from actions and require fresh data on every host before hiding a heading.
