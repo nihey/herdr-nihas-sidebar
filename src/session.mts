@@ -76,7 +76,12 @@ export function liveSession(
     snapshot,
     async read() {
       const current = await fetchSnapshot();
-      return tasks(current, config, tabGroups(groupFile, current.panes));
+      return tasks(
+        current,
+        config,
+        tabGroups(groupFile, current.panes),
+        remote,
+      );
     },
     async focus(task: Task) {
       await execute(herdr, [...prefix, ...focusArgs(task)], opts);

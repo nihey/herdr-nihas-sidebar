@@ -65,6 +65,7 @@ sidebar(
     limits: localLimits(),
     showLimits: config.limits,
     pinned: config.pinned,
+    favoritesFile: statePath(sessionName(name), "favorites.json"),
     hiddenFile: statePath(sessionName(name), "hidden-projects.json"),
   },
   false,

@@ -47,6 +47,7 @@ Click the **left pane** for Projects or the **right pane** for Herdr. **Alt+Left
 | I want to…                        | What to do                                                                                                                                             |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Start another terminal in a group | Click **+** beside the project, or select a task and press **+**. Run `claude`, `codex` or `agy` there. In Herdr, **Ctrl+B → c** opens the tab dialog. |
+| Keep an eye on a session          | Click **☆** beside the task or press **s** in Projects. Click the **★** filter or press **Shift+S** to see your favorites.                             |
 | See running agents                | Click **Running** or press **g**. Press **a** to see All.                                                                                              |
 | Check remaining quota             | Press **u**. [Connect the CLIs](#running-agents-and-quota-remaining) to see live data.                                                                 |
 | Create a new project group        | Press **Ctrl+B → Shift+N** for a workspace, then **Ctrl+B → Shift+W** to give it a unique name. Press **Enter**.                                       |
@@ -89,6 +90,12 @@ This starts or reattaches the named session `sidebar`. For a separate set of wor
 The launcher uses [herdr.toml](herdr.toml) and a private tmux server with [tmux.conf](tmux.conf). The right side of the tab bar shows the hostname of the machine running the Herdr server. The launcher leaves your existing configuration alone. Avoid sourcing this tmux config in a shared server because it forwards Ctrl+B to Herdr.
 
 ### Running agents and quota remaining
+
+**Star a session.** Click **☆** to mark a task without opening it. Click **★** on the same row to remove the star. With the keyboard, press **Alt+Left** and then **s** to toggle the active task, or use the arrow keys to select a different task first. Hover over a star to see its shortcut.
+
+The **★** filter shows starred tasks across projects, including idle chats and last-known offline rows. Press **Shift+S** to toggle this view or **a** to return to All. Stars leave the normal task order and **Needs you** unchanged. An offline task keeps its star until you reconnect and can change it.
+
+When Herdr reports a conversation ID, a star follows that chat if you resume it in a different pane on the same machine and Herdr session. Otherwise it applies to the current terminal ID. Closed chats disappear from the list until reopened. Both offline demos keep stars only until you exit or reload.
 
 Click **Running** or press **g** in Projects to see only reachable agents Herdr reports as working. Plain terminals, idle agents, reviews and requests for input stay out of that count. Press **g** again or **a** for All. **f** still toggles Needs you.
 
@@ -217,22 +224,24 @@ The count includes every pane, including plain shells. Every 2.5 seconds the sid
 
 ### In Projects on the left
 
-| Key or action           | Result                                                                              |
-| ----------------------- | ----------------------------------------------------------------------------------- |
-| Click a project heading | Expand or fold the group. Clicking an empty heading selects it.                     |
-| **↑ ↓** or **j / k**    | Move between headings and tasks                                                     |
-| **Enter** or **Space**  | Toggle a group or focus a task. Agents focus their pane and shells focus their tab. |
-| **f**                   | Switch between **All** and **Needs you**                                            |
-| **x**                   | In the demo only, disconnect or reconnect Studio                                    |
-| **g / a**               | Toggle Running or return to All                                                     |
-| **+**                   | Create a terminal in the selected task or project                                   |
-| **u**                   | Show or hide the local quota panel                                                  |
-| **d**                   | Toggle the workspace and agent detail line                                          |
-| **c / o**               | Collapse or open all groups in this view                                            |
-| **Delete** then **y**   | Remove the selected empty heading after confirmation                                |
-| Mouse wheel             | Scroll                                                                              |
-| **r / Esc**             | Refresh or clear the selection                                                      |
-| **q** or **Ctrl+C**     | Close only the Projects pane                                                        |
+| Key or action            | Result                                                                                        |
+| ------------------------ | --------------------------------------------------------------------------------------------- |
+| Click a project heading  | Expand or fold the group. Clicking an empty heading selects it.                               |
+| **↑ ↓** or **j / k**     | Move between headings and tasks                                                               |
+| **Enter** or **Space**   | Toggle a group or focus a task. Agents focus their pane and shells focus their tab.           |
+| **f**                    | Switch between **All** and **Needs you**                                                      |
+| **x**                    | In the demo only, disconnect or reconnect Studio                                              |
+| **g / a**                | Toggle Running or return to All                                                               |
+| **s** or click **☆ / ★** | Star or unstar the selected task. With no selection, **s** uses the active task in this view. |
+| **Shift+S**              | Toggle the **★ Starred** filter                                                               |
+| **+**                    | Create a terminal in the selected task or project                                             |
+| **u**                    | Show or hide the local quota panel                                                            |
+| **d**                    | Toggle the workspace and agent detail line                                                    |
+| **c / o**                | Collapse or open all groups in this view                                                      |
+| **Delete** then **y**    | Remove the selected empty heading after confirmation                                          |
+| Mouse wheel              | Scroll                                                                                        |
+| **r / Esc**              | Refresh or clear the selection                                                                |
+| **q** or **Ctrl+C**      | Close only the Projects pane                                                                  |
 
 ### In Herdr on the right
 
@@ -327,6 +336,8 @@ The terminal keeps running. **Moving the last pane closes its old workspace.** L
 - **Unexpected layout** — A running server may retain its original config. Try a fresh named session. If your terminal intercepts Alt combinations, click a pane. Projects needs at least 30 columns and 10 rows. Folded status counts need 42 columns.
 
 ## Local state and privacy
+
+Each local session keeps a private `favorites.json` file alongside its tab groups. It contains only hashes of conversation or terminal identifiers, scoped to the remote profile and session where applicable. Only a star or unstar action writes this file. Remove it to clear all stars for that sidebar session.
 
 The sidebar reads snapshot metadata, including terminal titles, locally and over SSH for the profiles you select. It keeps last-known task rows in memory until exit. It does not capture scrollback or send telemetry. The output of `herdr-group --list` can include private task titles. Use the offline demo for screenshots and keep live output out of issues and commits.
 

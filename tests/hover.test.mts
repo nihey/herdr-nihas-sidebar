@@ -2,7 +2,16 @@ import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import test, { type TestContext } from "node:test";
 import { stripVTControlCharacters } from "node:util";
-import { states } from "../src/model.mts";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { states, tasks, type Snapshot } from "../src/model.mts";
 import { demo } from "../src/demo.mts";
 import { sidebar } from "../src/sidebar.mts";
 
@@ -159,6 +168,175 @@ test("showing the quota panel asks for fresh readings and hidden panels do not p
     stdout.rows = 24;
     stdout.emit("resize");
     assert.deepEqual(requests, [true, true, true]);
+  } finally {
+    send("\x03");
+  }
+});
+
+test("clicking a star and using s update the filter without opening a task", async (t) => {
+  const { send, mouse, frame, stdout } = terminal(t);
+  const items = demo();
+  const text = () => stripVTControlCharacters(frame());
+  const focused: string[] = [];
+  sidebar(
+    {
+      read: () => items,
+      focus: (task) => {
+        focused.push(task.title);
+      },
+    },
+    true,
+  );
+  try {
+    assert.match(text(), /☆ × Choose a migration/);
+    send(mouse(2, 5));
+    assert.match(text(), /Star session \[s\]/);
+    send(mouse(2, 5, 0) + "\x1b[<0;2;5m");
+    assert.match(text(), /★ × Choose a migration/);
+    send("r");
+    assert.match(text(), /★ 1/);
+    stdout.columns = 30;
+    stdout.emit("resize");
+    const starTab = text().slice(30, 60).indexOf("★");
+    assert.ok(starTab >= 0);
+    send(mouse(starTab + 1, 2, 0));
+    assert.match(text(), /Orbit \(1\/6\)/);
+    assert.doesNotMatch(text(), /Account menu/);
+    send("jjs");
+    assert.match(text(), /No starred sessions/);
+    send("S");
+    send("s"); // The active task when nothing is selected.
+    send("Sd");
+    assert.match(text(), /★ ◐ Account menu/);
+    assert.deepEqual(focused, []);
+    send(mouse(6, 5, 0));
+    await Promise.resolve();
+    assert.deepEqual(focused, ["Account menu"]);
+  } finally {
+    send("\x03");
+  }
+});
+
+test("star actions ignore stale rows and project headers", (t) => {
+  const { send, mouse, frame } = terminal(t);
+  const items = demo();
+  items[0].offline = true;
+  sidebar(
+    { read: () => items, focus: () => assert.fail("unexpected focus") },
+    true,
+  );
+  try {
+    send("js");
+    send(mouse(2, 5, 0));
+    send("S");
+    assert.match(stripVTControlCharacters(frame()), /No starred sessions/);
+  } finally {
+    send("\x03");
+  }
+});
+
+function preferences(t: TestContext) {
+  const root = mkdtempSync(join(tmpdir(), "sidebar-stars-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  return join(root, "favorites.json");
+}
+
+function chat(
+  id: string,
+  terminal: string,
+  remote?: { id: string; session: string },
+) {
+  const snapshot: Snapshot = {
+    focused_pane_id: "p",
+    workspaces: [{ workspace_id: "w", label: "Orbit", number: 1 }],
+    tabs: [{ tab_id: "t", number: 1 }],
+    panes: [
+      {
+        pane_id: "p",
+        tab_id: "t",
+        workspace_id: "w",
+        terminal_id: terminal,
+        agent: "codex",
+        agent_status: "idle",
+        agent_session: id
+          ? { kind: "id", value: id, agent: "codex" }
+          : undefined,
+        terminal_title_stripped: "Private task",
+        cwd: "/private",
+      },
+    ],
+  };
+  return tasks(snapshot, undefined, undefined, remote)[0];
+}
+
+test("stars follow resumed chats and isolate profile, remote session and replacement IDs", (t) => {
+  const { send, frame } = terminal(t);
+  const favoritesFile = preferences(t);
+  const profile = { id: "a".repeat(32), session: "work" };
+  const source = {
+    read: () => [chat("chat-A", "term-A", profile)],
+    favoritesFile,
+    focus: () => assert.fail("unexpected focus"),
+  };
+  sidebar(source, false);
+  try {
+    assert.equal(existsSync(favoritesFile), false);
+    send("s");
+    assert.match(stripVTControlCharacters(frame()), /★ 1/);
+    assert.doesNotMatch(
+      readFileSync(favoritesFile, "utf8"),
+      /Private|private|chat-A|term-A|Orbit/,
+    );
+  } finally {
+    send("\x03");
+  }
+  const check = (row: ReturnType<typeof chat>, expected: number) => {
+    sidebar({ ...source, read: () => [row] }, false);
+    try {
+      assert.ok(stripVTControlCharacters(frame()).includes("★ " + expected));
+    } finally {
+      send("\x03");
+    }
+  };
+  check(chat("chat-A", "term-B", profile), 1);
+  check(chat("chat-B", "term-A", profile), 0);
+  check(chat("chat-A", "term-A"), 0);
+  check(chat("chat-A", "term-A", { ...profile, session: "other" }), 0);
+  check(chat("chat-A", "term-A", { ...profile, id: "b".repeat(32) }), 0);
+});
+
+test("without a conversation ID favorites require the same terminal and can be removed", (t) => {
+  const { send, frame } = terminal(t);
+  const favoritesFile = preferences(t);
+  let row = chat("", "terminal-a");
+  sidebar({ read: () => [row], favoritesFile, focus: () => {} }, false);
+  try {
+    send("s");
+    assert.match(stripVTControlCharacters(frame()), /★ 1/);
+    row = chat("", "terminal-b");
+    send("r");
+    assert.match(stripVTControlCharacters(frame()), /★ 0/);
+    row = chat("", "terminal-a");
+    send("rsr");
+    assert.deepEqual(JSON.parse(readFileSync(favoritesFile, "utf8")), []);
+  } finally {
+    send("\x03");
+  }
+});
+
+test("damaged favorites never hide tasks or get overwritten", (t) => {
+  const { send, frame } = terminal(t);
+  const favoritesFile = preferences(t);
+  writeFileSync(favoritesFile, "[123]");
+  sidebar(
+    { read: () => [chat("chat-A", "term-A")], favoritesFile, focus: () => {} },
+    false,
+  );
+  try {
+    send("s");
+    assert.match(stripVTControlCharacters(frame()), /Private task/);
+    assert.match(stripVTControlCharacters(frame()), /Cannot save favorites/);
+    assert.equal(readFileSync(favoritesFile, "utf8"), "[123]");
   } finally {
     send("\x03");
   }

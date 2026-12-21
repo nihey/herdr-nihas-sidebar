@@ -196,10 +196,12 @@ const tasks = [
 const quotas = [["Demo quota left","5h","7d"],["Codex","82%","61%"],["Claude","47%","23%"],["Agy · Gemini","93%","76%"],["Agy · Claude/GPT","65%","52%"]];
 const root = document.querySelector("#screen");
 const list = document.querySelector("#list");
+const favorites = new Set();
 const sections = {
     all: new Set(["Orbit"]),
     needs: new Set(),
     running: new Set(),
+    starred: new Set(),
 };
 let view = "all";
 let showLimits = true;
@@ -207,9 +209,24 @@ let details = true, disconnected = false, active = tasks.find((t) => t.active).p
 const offline = (t) => disconnected && t.machine === "Studio";
 const urgent = (t) => !offline(t) && ["blocked", "done"].includes(t.state[0]);
 const running = (t) => !offline(t) && t.state[0] === "working";
-const visible = (t) => view === "all" || (view === "running" ? running(t) : urgent(t));
+const visible = (t) => view === "all" ||
+    (view === "starred"
+        ? favorites.has(t.paneId)
+        : view === "running"
+            ? running(t)
+            : urgent(t));
 const groups = () => [...new Set(tasks.filter(visible).map((t) => t.project))];
 const expanded = () => sections[view];
+function toggleStar(task) {
+    if (offline(task))
+        return;
+    if (!favorites.delete(task.paneId))
+        favorites.add(task.paneId);
+    render();
+    document.getElementById("result").textContent =
+        (favorites.has(task.paneId) ? "Starred · " : "Star removed · ") +
+            task.title;
+}
 function render() {
     const focused = root.contains(document.activeElement)
         ? document.activeElement?.id
@@ -235,6 +252,7 @@ function render() {
     document.getElementById("all").textContent = "All " + tasks.length;
     document.getElementById("running").textContent =
         "Running " + tasks.filter(running).length;
+    document.getElementById("starred").textContent = "★ " + favorites.size;
     document.querySelector("#needs").textContent =
         "Needs you " + tasks.filter(urgent).length;
     document.querySelector("#total").textContent = disconnected
@@ -272,7 +290,7 @@ function render() {
         tip.textContent = "New terminal [+]";
         add.setAttribute("aria-describedby", tip.id);
         add.append(tip);
-        add.disabled = projectRows.every(offline);
+        add.disabled = rows.every(offline);
         add.onclick = () => {
             const anchor = projectRows.find((t) => t.paneId === active && !offline(t)) ??
                 projectRows.find((t) => !offline(t));
@@ -320,6 +338,18 @@ function render() {
         if (!opened)
             continue;
         for (const task of rows) {
+            const line = document.createElement("div");
+            line.className = "task";
+            const star = document.createElement("button");
+            const starred = favorites.has(task.paneId);
+            star.id = "star-" + task.paneId;
+            star.className = "star";
+            star.textContent = starred ? "★" : "☆";
+            star.title = starred ? "Unstar session [s]" : "Star session [s]";
+            star.setAttribute("aria-label", "Star " + task.title);
+            star.setAttribute("aria-pressed", String(starred));
+            star.disabled = offline(task);
+            star.onclick = () => toggleStar(task);
             const b = document.createElement("button");
             b.id = task.paneId;
             b.className = "row";
@@ -349,12 +379,20 @@ function render() {
                 document.querySelector("#result").textContent =
                     task.machine + " · " + task.title;
             };
-            list.append(b);
+            line.append(star, b);
+            list.append(line);
         }
+    }
+    if (view === "starred" && !favorites.size) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent =
+            "No starred sessions. Click ☆ beside a task in All to add it here.";
+        list.append(empty);
     }
     if (focused)
         (document.getElementById(focused) ?? root).focus({ preventScroll: true });
-    for (const id of ["all", "needs", "running"])
+    for (const id of ["all", "needs", "running", "starred"])
         document
             .getElementById(id)
             .setAttribute("aria-pressed", String(view === id));
@@ -382,6 +420,16 @@ const actions = {
     },
     f: () => filter(view === "needs" ? "all" : "needs"),
     g: () => filter(view === "running" ? "all" : "running"),
+    S: () => filter(view === "starred" ? "all" : "starred"),
+    s: () => {
+        const focused = document.activeElement;
+        if (focused?.closest(".project"))
+            return;
+        const id = focused?.closest(".task")?.querySelector(".row")?.id ?? active;
+        const target = tasks.find((t) => t.paneId === id && visible(t));
+        if (target)
+            toggleStar(target);
+    },
     a: () => filter("all"),
     u: () => {
         showLimits = !showLimits;
@@ -404,14 +452,14 @@ const actions = {
         render();
     },
 };
-for (const id of ["all", "needs", "running"])
+for (const id of ["all", "needs", "running", "starred"])
     document.getElementById(id).onclick = () => filter(id);
 for (const button of root.querySelectorAll("[data-key]"))
     button.onclick = actions[button.dataset.key];
 root.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.altKey || event.metaKey || event.repeat)
         return;
-    const key = event.key.toLowerCase();
+    const key = event.key === "S" ? "S" : event.key.toLowerCase();
     if (Object.hasOwn(actions, key)) {
         event.preventDefault();
         actions[key]();

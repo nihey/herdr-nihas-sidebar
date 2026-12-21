@@ -1,4 +1,5 @@
 import { filterTabs, matchesView, type View } from "./views.mts";
+import { loadFavorites, setFavorite } from "./favorites.mts";
 import { quotaRows, type Panel } from "./limits.mts";
 import { projectTarget } from "./terminal.mts";
 import { ProjectRemoval } from "./project-removal.mts";
@@ -25,6 +26,7 @@ export function sidebar(
     art?: string[];
     pinned?: ReadonlyMap<string, number>;
     hiddenFile?: string;
+    favoritesFile?: string;
   },
   demo: boolean,
 ) {
@@ -42,6 +44,7 @@ export function sidebar(
     all: expanded,
     needs: new Set<string>(),
     running: new Set<string>(),
+    starred: new Set<string>(),
   };
   let view: View = "all";
   let showLimits = source.showLimits ?? demo;
@@ -53,6 +56,9 @@ export function sidebar(
   let limits: Panel = {};
   const projects = new Map(source.pinned);
   const removal = new ProjectRemoval(source.hiddenFile);
+  const favoritesFile = demo ? undefined : source.favoritesFile;
+  let favorites = new Set<string>();
+  const favoriteKey = (t: Task) => (demo ? taskKey(t) : t.favoriteId);
   let opened = expanded;
   let items: Task[] = [],
     details = true,
@@ -69,6 +75,7 @@ export function sidebar(
     project?: string;
     empty?: string;
     plus?: { column: number; blank: number };
+    star?: boolean;
   };
   let rows: Row[] = [];
   let hover: { key: string; x: number; y: number } | undefined;
@@ -80,13 +87,16 @@ export function sidebar(
   function onPlus(row: Row | undefined, x: number) {
     return row?.plus && Math.abs(x - row.plus.column) <= 1;
   }
+  function onStar(row: Row | undefined, x: number) {
+    return row?.star && (x === 2 || x === 3);
+  }
   function clearHover() {
     clearTimeout(hoverTimer);
     hover = undefined;
   }
   function pointAt(x: number, y: number) {
     const row = rowAt(y);
-    const hit = onPlus(row, x) ? row : undefined;
+    const hit = onPlus(row, x) || onStar(row, x) ? row : undefined;
     if (!hover && !hit) return;
     const previous = hover?.key;
     clearHover();
@@ -123,13 +133,45 @@ export function sidebar(
     if (limitsVisible() !== wasVisible) updateLimits();
     draw();
   }
+  function markFavorites(tasks: Task[]) {
+    return tasks.map((t) => {
+      const id = favoriteKey(t);
+      const starred = !!id && favorites.has(id);
+      return starred === !!t.starred ? t : { ...t, starred };
+    });
+  }
+  function toggleFavorite(task?: Task) {
+    const id = task && favoriteKey(task);
+    if (!task || !id || task.offline) {
+      issue = task?.offline ? "Machine offline" : "Select a session to star";
+      return;
+    }
+    try {
+      if (favoritesFile)
+        favorites = setFavorite(favoritesFile, id, !task.starred);
+      else if (task.starred) favorites.delete(id);
+      else favorites.add(id);
+      items = markFavorites(items);
+      if (view !== "starred")
+        issue = task.starred ? "Star removed" : "Starred · S to view";
+    } catch {
+      issue = "Cannot save favorites";
+    }
+  }
   function read() {
     if (stopped) return;
     try {
       const previous = new Set(
         items.filter((t) => matchesView(t, view)).map((t) => t.project),
       );
-      items = source.read();
+      if (favoritesFile) {
+        try {
+          favorites = loadFavorites(favoritesFile);
+        } catch {
+          issue = "Cannot read favorites";
+        }
+      }
+      items = markFavorites(source.read());
       removal.refresh(items);
       for (const t of items) projects.set(t.project, t.rank);
       if (view !== "all")
@@ -174,9 +216,11 @@ export function sidebar(
       last = 0;
     for (const tab of filterTabs(items, w)) {
       const on = tab.view === view;
+      const color =
+        tab.view === "starred" && items.some((t) => t.starred) ? yellow : muted;
       tabLine +=
         ink(" ".repeat(tab.start - last - 1), white, false, bar) +
-        ink(tab.text, on ? dark : muted, on, on ? sky : bar);
+        ink(tab.text, on ? dark : color, on, on ? sky : bar);
       last = tab.end;
     }
     tabLine += ink(" ".repeat(w - last), white, false, bar);
@@ -256,8 +300,15 @@ export function sidebar(
             : w >= 39
               ? field(agent, 10).trimEnd()
               : "";
+        const star = !t.offline && !!favoriteKey(t);
         const lead =
-          ink(t.active ? "▌  " : "   ", sky, true, bg) +
+          ink(t.active ? "▌" : " ", sky, true, bg) +
+          ink(
+            t.starred ? "★ " : star ? "☆ " : "  ",
+            t.starred ? yellow : "7996aa",
+            !!t.starred,
+            bg,
+          ) +
           ink(icon + " ", tone, true, bg);
         const name = t.title;
         const text =
@@ -269,7 +320,7 @@ export function sidebar(
             bg,
           ) +
           ink(" " + hint + " ", details ? tone : muted, false, bg);
-        rows.push({ key, task: t, text });
+        rows.push({ key, task: t, text, star });
         if (details)
           rows.push({
             key,
@@ -292,7 +343,9 @@ export function sidebar(
                 ? "No tasks need you"
                 : view === "running"
                   ? "No agents running"
-                  : "No tasks")),
+                  : view === "starred"
+                    ? "No starred sessions · a All"
+                    : "No tasks")),
         ),
       });
     const quotas = limitsVisible() ? quotaRows(limits, w, ink, demo) : [];
@@ -305,7 +358,12 @@ export function sidebar(
     frame.push(...page.map((r) => r.text));
     if (hover) {
       const row = rowAt(hover.y);
-      if (!row?.plus || row.key !== hover.key || !onPlus(row, hover.x))
+      if (row?.key === hover.key && onStar(row, hover.x)) {
+        const hint = row.task?.starred
+          ? " Unstar session [s]"
+          : " Star session [s]";
+        frame[2] = ink(field(hint, w), yellow, true, dark);
+      } else if (!row?.plus || row.key !== hover.key || !onPlus(row, hover.x))
         clearHover();
       else {
         const hint = " New terminal [+] ";
@@ -345,6 +403,12 @@ export function sidebar(
         ? `  ${scroll + 1}–${scroll + page.length} of ${rows.length}`
         : "";
     const prompt = removal.pending;
+    const shortcuts = [
+      " s star  S starred  f needs  g run  u limits  d info  c/o",
+      " s star  S ★  f needs  g run  u limits  d info",
+      " s star  S ★  f needs  g run  u limits",
+      " s star  S ★  f ask  g run  u",
+    ].find((text) => text.length <= w)!;
     const message =
       issue ||
       removal.message ||
@@ -364,9 +428,7 @@ export function sidebar(
           ? " y remove   n/Esc cancel"
           : empty
             ? " + terminal   Del remove"
-            : w >= 40
-              ? " f needs  g run  u limits  d info  c/o"
-              : " f needs  g run  u limits",
+            : shortcuts,
         prompt ? white : muted,
         bar,
       ),
@@ -519,9 +581,12 @@ export function sidebar(
       }
       const row = rowAt(y);
       if (button === 0 && row) {
-        selected = "";
-        if (onPlus(row, x)) void create(row);
-        else activate(row);
+        if (onStar(row, x)) toggleFavorite(row.task);
+        else {
+          selected = "";
+          if (onPlus(row, x)) void create(row);
+          else activate(row);
+        }
       }
     } else
       switch (data) {
@@ -530,6 +595,18 @@ export function sidebar(
           break;
         case "g":
           filter(view === "running" ? "all" : "running");
+          break;
+        case "S":
+          filter(view === "starred" ? "all" : "starred");
+          break;
+        case "s":
+          toggleFavorite(
+            selected
+              ? rows
+                  .slice(scroll, scroll + capacity)
+                  .find((r) => r.key === selected)?.task
+              : items.find((t) => t.active && matchesView(t, view)),
+          );
           break;
         case "a":
           filter("all");

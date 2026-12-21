@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Star a terminal sidebar task with **s** or **☆**, then click the **★** filter or press **Shift+S** to see favorites across projects. Stars persist locally for resumed chats.
+
 - Refresh visible Codex and Agy quotas about once a minute, at quota resets and on **r**. Show how old each reading is, including the last Claude status-line update.
 
 - Rename the repository, desktop layout and mod to `herdr-nihas-sidebar`. Existing terminal sessions keep their state directory.

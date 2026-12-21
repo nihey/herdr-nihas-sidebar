@@ -34,7 +34,7 @@ test("tab hit areas match painted cells on narrow and wide screens", () => {
       const tabs = filterTabs(rows, width);
       assert.deepEqual(
         tabs.map((t) => t.view),
-        ["all", "needs", "running"],
+        ["all", "needs", "running", "starred"],
       );
       let last = 0;
       for (const t of tabs) {
@@ -46,4 +46,21 @@ test("tab hit areas match painted cells on narrow and wide screens", () => {
     }
   }
   assert.equal(filterTabs(demo(), 44)[2].text.trim(), "Running 3");
+});
+
+test("Starred shows saved rows across groups including offline ones without changing Needs you", () => {
+  const rows = demo();
+  const idle = rows.find((t) => t.state[0] === "idle")!;
+  const remote = rows.find(
+    (t) => t.project === "Beacon" && t.machine === "Studio",
+  )!;
+  idle.starred = remote.starred = true;
+  remote.offline = true;
+  assert.deepEqual(groupsOf(rows, "starred", new Map([["Empty", 0]])), [
+    ["Orbit", [idle]],
+    ["Beacon", [remote]],
+  ]);
+  assert.equal(matchesView(idle, "needs"), false);
+  assert.equal(matchesView(remote, "needs"), false);
+  assert.match(filterTabs(rows, 44)[3].text, /★ 2/);
 });

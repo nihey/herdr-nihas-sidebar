@@ -1,4 +1,5 @@
 import { matchesView, type View } from "./views.mts";
+import { favoriteId, type FavoritePane } from "./favorites.mts";
 import { stripVTControlCharacters } from "node:util";
 import type { TabPane } from "./tab-groups.mts";
 
@@ -22,12 +23,12 @@ export const states = [
 export type Snapshot = {
   focused_pane_id: string;
   workspaces: { workspace_id: string; number: number; label: string }[];
-  panes: (TabPane & {
-    workspace_id: string;
-    agent?: string | null;
-    agent_status?: string | null;
-    terminal_title_stripped?: string | null;
-  })[];
+  panes: (TabPane &
+    FavoritePane & {
+      workspace_id: string;
+      agent_status?: string | null;
+      terminal_title_stripped?: string | null;
+    })[];
   tabs: { tab_id: string; number: number; label?: string | null }[];
 };
 
@@ -97,6 +98,7 @@ export function tasks(
   snapshot: Snapshot,
   config = configure(),
   assignments: ReadonlyMap<string, string> = new Map(),
+  remote?: { id: string; session: string },
 ) {
   const spaces = new Map(snapshot.workspaces.map((w) => [w.workspace_id, w]));
   const tabs = new Map(snapshot.tabs.map((t) => [t.tab_id, t]));
@@ -127,6 +129,7 @@ export function tasks(
       return [
         {
           paneId: p.pane_id,
+          favoriteId: favoriteId(p, remote),
           terminalId: p.terminal_id,
           tabId: p.tab_id,
           active: p.pane_id === snapshot.focused_pane_id,
@@ -149,6 +152,7 @@ export function tasks(
 export type Task = ReturnType<typeof tasks>[number] & {
   machine?: string;
   offline?: boolean;
+  starred?: boolean;
 };
 export function taskKey(t: Task) {
   return JSON.stringify([t.machine, t.paneId, t.terminalId]);
