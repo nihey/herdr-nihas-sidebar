@@ -121,3 +121,47 @@ test("creation on a remote never falls back to the local host", async () => {
   await pool.create("Design");
   assert.deepEqual(made, ["Studio", "Desk"]);
 });
+
+test("choosing an empty destination checks that machine and never falls back to local", async () => {
+  const made: string[] = [];
+  let remoteRows: ReturnType<typeof demo> = [];
+  let offline = false;
+  const pool = machinePool(
+    ["Desk", "Studio", "Away"].map((label) => ({
+      label,
+      read: async () => {
+        if (label === "Away" || (label === "Studio" && offline))
+          throw new Error("unreachable");
+        return label === "Desk" ? demo() : remoteRows;
+      },
+      focus: async () => {},
+      create: async (project, anchor) => {
+        made.push([label, project, anchor?.paneId ?? "new"].join("/"));
+      },
+    })),
+  );
+  const loaded = Promise.withResolvers<void>();
+  let completed = 0;
+  pool.poll(() => {
+    if (++completed === 3) loaded.resolve();
+  });
+  await loaded.promise;
+  assert.deepEqual(pool.destinations(), [
+    { label: "Desk", online: true },
+    { label: "Studio", online: true },
+    { label: "Away", online: false },
+  ]);
+  const desk = pool.read()[0];
+  await assert.rejects(pool.create("Orbit", desk, "Studio"));
+  await assert.rejects(pool.create("Orbit", undefined, "Away"));
+  await assert.rejects(pool.create("Orbit", undefined, "Lost"));
+  await pool.create("Orbit", undefined, "Studio");
+  assert.deepEqual(made, ["Studio/Orbit/new"]);
+  remoteRows = [{ ...desk, terminalId: "remote-terminal" }];
+  await assert.rejects(pool.create("Orbit", undefined, "Studio"));
+  const remote = pool.read().find((t) => t.machine === "Studio")!;
+  await pool.create("Orbit", remote, "Studio");
+  offline = true;
+  await assert.rejects(pool.create("New", undefined, "Studio"));
+  assert.deepEqual(made, ["Studio/Orbit/new", "Studio/Orbit/" + remote.paneId]);
+});

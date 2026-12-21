@@ -44,20 +44,21 @@ With the default Linux shortcuts, **Ctrl+Shift+T** opens a tab in the active spa
 
 Click the **left pane** for Projects or the **right pane** for Herdr. **Alt+Left** and **Alt+Right** switch sides. In Herdr, **Ctrl+B → c** means press Ctrl+B, release both keys, then press lowercase c.
 
-| I want to…                        | What to do                                                                                                                                             |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Start another terminal in a group | Click **+** beside the project, or select a task and press **+**. Run `claude`, `codex` or `agy` there. In Herdr, **Ctrl+B → c** opens the tab dialog. |
-| Keep an eye on a session          | Click **☆** beside the task or press **s** in Projects. Click the **★** filter or press **Shift+S** to see your favorites.                             |
-| See running agents                | Click **Running** or press **g**. Press **a** to see All.                                                                                              |
-| Check remaining quota             | Press **u**. [Connect the CLIs](#running-agents-and-quota-remaining) to see live data.                                                                 |
-| Create a new project group        | Press **Ctrl+B → Shift+N** for a workspace, then **Ctrl+B → Shift+W** to give it a unique name. Press **Enter**.                                       |
-| Group just one existing tab       | Run `herdr-group --project "Design"` in that tab. A new name creates a group. [Set up the command](#set-up-herdr-group).                               |
-| Switch computers                  | In Projects, select a task on the other machine and press **Enter**. [Connect a machine](#one-project-across-machines).                                |
-| Paste a screenshot                | In the chat on the right, press **Ctrl+V**. A remote chat may show an image path.                                                                      |
-| Find any terminal or agent        | In Herdr, press **Ctrl+B → g**, then **/** to search. Use **↑ ↓** and **Enter**.                                                                       |
-| See every task                    | In Projects, click **All**, then press **o** to expand every group. Scroll to see the rest.                                                            |
-| Remove an empty group             | In Projects, select its **(0)** heading, press **Delete**, then **y**. **n**, **Esc** or **Enter** cancels.                                            |
-| Leave and return later            | Press **Alt+Q**. Run the same launcher command again to reattach.                                                                                      |
+| I want to…                         | What to do                                                                                                                                             |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Start another terminal in a group  | Click **+** beside the project, or select a task and press **+**. Run `claude`, `codex` or `agy` there. In Herdr, **Ctrl+B → c** opens the tab dialog. |
+| Choose the computer for a terminal | Click **@** next to **+**, then click a machine or press its number. [Connect another computer](#one-project-across-machines) to enable this choice.   |
+| Keep an eye on a session           | Click **☆** beside the task or press **s** in Projects. Click the **★** filter or press **Shift+S** to see your favorites.                             |
+| See running agents                 | Click **Running** or press **g**. Press **a** to see All.                                                                                              |
+| Check remaining quota              | Press **u**. [Connect the CLIs](#running-agents-and-quota-remaining) to see live data.                                                                 |
+| Create a new project group         | Press **Ctrl+B → Shift+N** for a workspace, then **Ctrl+B → Shift+W** to give it a unique name. Press **Enter**.                                       |
+| Group just one existing tab        | Run `herdr-group --project "Design"` in that tab. A new name creates a group. [Set up the command](#set-up-herdr-group).                               |
+| Switch computers                   | In Projects, select a task on the other machine and press **Enter**. [Connect a machine](#one-project-across-machines).                                |
+| Paste a screenshot                 | In the chat on the right, press **Ctrl+V**. A remote chat may show an image path.                                                                      |
+| Find any terminal or agent         | In Herdr, press **Ctrl+B → g**, then **/** to search. Use **↑ ↓** and **Enter**.                                                                       |
+| See every task                     | In Projects, click **All**, then press **o** to expand every group. Scroll to see the rest.                                                            |
+| Remove an empty group              | In Projects, select its **(0)** heading, press **Delete**, then **y**. **n**, **Esc** or **Enter** cancels.                                            |
+| Leave and return later             | Press **Alt+Q**. Run the same launcher command again to reattach.                                                                                      |
 
 **+** keeps the source task's group, including a manual tab assignment. **Ctrl+B → c** follows the workspace's group.
 
@@ -165,7 +166,11 @@ Keep one named Herdr session on each computer. For example, **Desk** can run tes
 
 The launcher starts the named local server if needed, then attaches the right pane with separate client preferences. This keeps Herdr from connecting other saved profiles in the background. Use **Projects** to switch machines. Omitting `machines` keeps the single-computer layout. Add more saved labels to include more computers. To stop showing one, remove its label from the array and restart the launcher. The sidebar leaves the saved profile and running session in place.
 
-**Start another job.** Select a task on the intended computer, then use **Ctrl+B → c**. To create a workspace on Studio from an outer local terminal, use `herdr --machine Studio workspace create --label orbit-api --cwd '~/projects/orbit-api' --focus` with a directory that exists on Studio. Quote a remote path beginning with `~` so the local shell leaves it alone.
+**Choose where to start a terminal.** Click **@** beside the project’s **+** or press **Alt+Left**, select a task or group and press **@**. With no selection, **@** uses the active task. Pick a machine by clicking its row, typing its number or pressing **↑ ↓** and **Enter**. **Esc** cancels. The regular **+** still opens a terminal immediately.
+
+The picker shows the destination workspace on each computer. An existing project opens a new tab in the selected or preferred terminal’s directory there. **New workspace** creates a workspace named for the project on that machine. Files stay on their original computer. An offline destination cannot be selected. If a connection drops during creation, check **All** before trying again.
+
+To choose an initial folder on Studio, run `herdr --machine Studio workspace create --label orbit-api --cwd '~/projects/orbit-api' --focus` from an outer local terminal with a directory that exists on Studio. Quote a remote path beginning with `~` so the local shell leaves it alone.
 
 **Reclassify a remote tab.** Run [herdr-group](#set-up-herdr-group) on the computer displaying the sidebar. Pass the remote label and the tab ID reported for that computer. The optional `--session` still names the **local** sidebar session.
 
@@ -240,6 +245,7 @@ The count includes every pane, including plain shells. Every 2.5 seconds the sid
 | **Shift+S**              | Toggle the **★ Starred** filter                                                               |
 | **m**                    | Mute or restore star sounds for this launch                                                   |
 | **+**                    | Create a terminal in the selected task or project                                             |
+| **@**                    | Choose a machine for the new terminal when multiple computers are configured                  |
 | **u**                    | Show or hide the local quota panel                                                            |
 | **d**                    | Toggle the workspace and agent detail line                                                    |
 | **c / o**                | Collapse or open all groups in this view                                                      |

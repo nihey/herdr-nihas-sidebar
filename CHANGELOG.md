@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Click **@** beside a project to choose a computer for a new terminal. **+** still opens a terminal immediately.
+
 - Add separate request and stop chimes for starred sessions in Projects. Press **m** to mute or restore the chimes.
 
 - Star a terminal sidebar task with **s** or **☆**, then click the **★** filter or press **Shift+S** to see favorites across projects. Stars persist locally for resumed chats.

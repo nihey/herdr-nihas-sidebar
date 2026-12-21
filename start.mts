@@ -38,13 +38,22 @@ async function start() {
     sidebar(
       {
         limits: () => sampleLimits,
-        create(project, anchor) {
-          if (!anchor) return;
+        destinations: () => [
+          { label: "Desk", online: true },
+          { label: "Studio", online: !offline },
+        ],
+        create(project, anchor, destination) {
+          const sample =
+            anchor ?? items.find((item) => item.project === project);
+          if (!sample || (destination === "Studio" && offline))
+            throw new Error("Unavailable");
           for (const item of items) item.active = false;
           const n = items.length + 1;
           items.push({
-            ...anchor,
+            ...sample,
             project,
+            machine: destination ?? sample.machine,
+            label: anchor?.label ?? project,
             active: true,
             paneId: "p" + n,
             tabId: "t" + n,

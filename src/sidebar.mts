@@ -21,7 +21,12 @@ export function sidebar(
     status?: () => string;
     verify?: () => Promise<Task[]>;
     toggleOffline?: () => void;
-    create?: (project: string, anchor?: Task) => void | Promise<void>;
+    create?: (
+      project: string,
+      anchor?: Task,
+      destination?: string,
+    ) => void | Promise<void>;
+    destinations?: () => { label: string; online: boolean }[];
     limits?: (notify: () => void, manual: boolean) => Panel;
     showLimits?: boolean;
     art?: string[];
@@ -79,9 +84,14 @@ export function sidebar(
     project?: string;
     empty?: string;
     plus?: { column: number; blank: number };
+    pickerAt?: number;
     star?: boolean;
   };
   let rows: Row[] = [];
+  type Choice = { label: string; anchor?: Task };
+  let picker:
+    | { project: string; choices: Choice[]; index: number; offset: number }
+    | undefined;
   let hover: { key: string; x: number; y: number } | undefined;
   let hoverTimer: NodeJS.Timeout | undefined;
 
@@ -94,15 +104,23 @@ export function sidebar(
   function onStar(row: Row | undefined, x: number) {
     return row?.star && (x === 2 || x === 3);
   }
+  function onPicker(row: Row | undefined, x: number) {
+    return (
+      row?.pickerAt !== undefined &&
+      (x === row.pickerAt || x === row.pickerAt + 1)
+    );
+  }
   function clearHover() {
     clearTimeout(hoverTimer);
     hover = undefined;
   }
   function pointAt(x: number, y: number) {
     const row = rowAt(y);
-    const hit = onPlus(row, x) || onStar(row, x) ? row : undefined;
+    const hit =
+      onPlus(row, x) || onStar(row, x) || onPicker(row, x) ? row : undefined;
     if (!hover && !hit) return;
     const previous = hover?.key;
+    const changedButton = hover && onPicker(row, hover.x) !== onPicker(row, x);
     clearHover();
     if (hit) {
       hover = { key: hit.key, x, y };
@@ -112,7 +130,7 @@ export function sidebar(
         draw();
       }, 2500);
     }
-    if (previous !== hit?.key) draw();
+    if (previous !== hit?.key || changedButton) draw();
   }
 
   function refresh(manual = false) {
@@ -181,6 +199,21 @@ export function sidebar(
         if (cue) sound(cue);
       }
       items = next;
+      // A machine can finish connecting while the menu is open. Fill a
+      // missing target, but never redirect a selection to another terminal.
+      if (picker) {
+        const { project, choices } = picker;
+        for (const choice of choices) {
+          const prior = choice.anchor;
+          if (!prior) choice.anchor = targetOn(project, choice.label);
+          else if (prior.offline) {
+            choice.anchor =
+              items.find(
+                (t) => t.project === project && taskKey(t) === taskKey(prior),
+              ) ?? prior;
+          }
+        }
+      }
       removal.refresh(items);
       for (const t of items) projects.set(t.project, t.rank);
       if (view !== "all")
@@ -204,9 +237,62 @@ export function sidebar(
       h = stdout.rows;
     if (w < 30 || h < 10) {
       clearHover();
+      picker = undefined;
       removal.pending = undefined;
       rows = [];
       stdout.write("\x1b[H\x1b[2JResize sidebar to 30 × 10");
+      return;
+    }
+    const hosts = source.destinations?.() ?? [];
+    const canPick = hosts.length > 1 && !!source.create;
+    if (picker) {
+      const { project, choices, index } = picker;
+      const size = h - 5;
+      picker.offset = Math.max(
+        0,
+        Math.min(
+          choices.length - size,
+          index,
+          Math.max(picker.offset, index - size + 1),
+        ),
+      );
+      const lines = [
+        ink(field(" New terminal", w), yellow, true, dark),
+        ink(field(" " + project, w), white, true, dark),
+        ink(field(" Choose machine", w), muted, false, bar),
+      ];
+      for (const [i, choice] of choices.entries()) {
+        if (i < picker.offset || i >= picker.offset + size) continue;
+        const online =
+          !choice.anchor?.offline &&
+          hosts.some((h) => h.label === choice.label && h.online);
+        const bg = i === index ? focus : slate;
+        const prefix =
+          (i === index ? " › " : "   ") + (i < 9 ? String(i + 1) + " " : "  ");
+        const target = online
+          ? (choice.anchor?.label ?? "New workspace")
+          : "Offline";
+        lines.push(
+          ink(
+            field(prefix + choice.label + " · " + target, w),
+            online ? white : muted,
+            i === index,
+            bg,
+          ),
+        );
+      }
+      while (lines.length < h - 2)
+        lines.push(ink(" ".repeat(w), white, false, slate));
+      lines.push(
+        ink(
+          field(" " + (issue || "↑↓ choose   Enter open"), w),
+          issue ? yellow : muted,
+          false,
+          dark,
+        ),
+        ink(field(" Click or number · Esc back", w), white, false, bar),
+      );
+      paint(lines);
       return;
     }
     const groups = groupsOf(items, view, projects);
@@ -274,7 +360,7 @@ export function sidebar(
         view !== "all"
           ? ` (${tasks.length}/${items.filter((t) => t.project === project).length})`
           : ` (${tasks.length})`;
-      const space = w - 7 - badges.length * 4;
+      const space = w - 7 - badges.length * 4 - (canPick ? 2 : 0);
       const title =
         field(project, Math.max(2, space - count.length)).trimEnd() + count;
       const full = field(title, space);
@@ -285,10 +371,12 @@ export function sidebar(
         project,
         empty: tasks.length ? undefined : project,
         plus: available ? { column: 5 + space - blank, blank } : undefined,
+        pickerAt: canPick ? 7 + space - blank : undefined,
         text:
           ink(prefix, muted, false, bg) +
           ink(full.trimEnd(), tasks[0]?.color ?? muted, !!tasks.length, bg) +
           ink(available ? " + " : "   ", sky, true, bg) +
+          (canPick ? ink("@ ", sky, true, bg) : "") +
           ink(" ".repeat(blank), white, false, bg) +
           summary +
           ink(" ", white, true, bg),
@@ -367,7 +455,9 @@ export function sidebar(
     frame.push(...page.map((r) => r.text));
     if (hover) {
       const row = rowAt(hover.y);
-      if (row?.key === hover.key && onStar(row, hover.x)) {
+      if (row?.key === hover.key && onPicker(row, hover.x)) {
+        frame[2] = ink(field(" Choose machine [@]", w), sky, true, dark);
+      } else if (row?.key === hover.key && onStar(row, hover.x)) {
         const hint = row.task?.starred
           ? " Unstar session [s]"
           : " Star session [s]";
@@ -380,7 +470,7 @@ export function sidebar(
         const room = w - column - 1;
         const line = hover.y - 1;
         frame[line] += `\x1b[${column - 1}G` + ink(" + ", dark, true, sky);
-        if (room >= hint.length)
+        if (!row.pickerAt && room >= hint.length)
           frame[line] += ink(
             blank >= hint.length ? hint : field(hint, room),
             sky,
@@ -427,7 +517,11 @@ export function sidebar(
     const message =
       issue ||
       removal.message ||
-      (rows.find((r) => r.key === selected)?.project ? "+ new terminal" : "");
+      (rows.find((r) => r.key === selected)?.project
+        ? canPick
+          ? "+ new terminal  @ machine"
+          : "+ new terminal"
+        : "");
     frame.push(
       label(
         prompt
@@ -442,12 +536,17 @@ export function sidebar(
         prompt
           ? " y remove   n/Esc cancel"
           : empty
-            ? " + terminal   Del remove"
+            ? canPick
+              ? " + tab  @ machine  Del remove"
+              : " + terminal   Del remove"
             : shortcuts,
         prompt ? white : muted,
         bar,
       ),
     );
+    paint(frame);
+  }
+  function paint(frame: string[]) {
     stdout.write(
       "\x1b[?25l" +
         frame.map((s, i) => `\x1b[${i + 1};1H${s}`).join("") +
@@ -507,27 +606,81 @@ export function sidebar(
     scroll = 0;
     selected = "";
   }
-  async function create(row?: Row) {
+  function targetOn(project: string, label: string) {
+    return projectTarget(
+      items.filter((t) => t.project === project && t.machine === label),
+    );
+  }
+  function chooseMachine(row?: Row) {
+    const hosts = source.destinations?.() ?? [];
+    const task = row?.task ?? (!row ? items.find((t) => t.active) : undefined);
+    const project = row?.project ?? task?.project;
+    if (!project || hosts.length < 2 || !source.create) {
+      issue = hosts.length < 2 ? "No other machines" : "Select a project first";
+      return;
+    }
+    const choices = hosts.map(({ label }) => ({
+      label,
+      anchor: task?.machine === label ? task : targetOn(project, label),
+    }));
+    const preferred =
+      task?.machine ??
+      projectTarget(items.filter((t) => t.project === project))?.machine;
+    picker = {
+      project,
+      choices,
+      index: Math.max(
+        0,
+        choices.findIndex((c) => c.label === preferred),
+      ),
+      offset: 0,
+    };
+  }
+  function pick(index: number) {
+    if (!picker) return;
+    const choice = picker.choices[index];
+    if (!choice) return;
+    if (
+      !source
+        .destinations?.()
+        .some((h) => h.label === choice.label && h.online) ||
+      choice.anchor?.offline
+    ) {
+      issue = "Machine offline";
+      return;
+    }
+    const project = picker.project;
+    picker = undefined;
+    void create({ project }, choice);
+  }
+  async function create(
+    row?: Pick<Row, "project" | "task">,
+    destination?: Choice,
+  ) {
     const project = row?.project ?? row?.task?.project;
     if (!project || !source.create) {
       issue = "Select a project first";
       return;
     }
     const group = items.filter((t) => t.project === project);
-    const anchor = row?.task ?? projectTarget(group);
-    if (anchor?.offline || (!anchor && group.length)) {
+    const anchor = destination
+      ? destination.anchor
+      : (row?.task ?? projectTarget(group));
+    if (anchor?.offline || (!destination && !anchor && group.length)) {
       issue = "Machine offline";
       return;
     }
-    busy = "Opening terminal…";
+    busy = destination
+      ? "Opening on " + destination.label + "…"
+      : "Opening terminal…";
     draw();
     try {
-      if (!anchor) {
+      if (!anchor && !destination) {
         const fresh = source.verify ? await source.verify() : source.read();
         if (fresh.some((t) => t.project === project))
           throw new Error("Project changed");
       }
-      await source.create(project, anchor);
+      await source.create(project, anchor, destination?.label);
       filter("all");
       expanded.add(project);
       read();
@@ -556,7 +709,8 @@ export function sidebar(
     if (mouse?.[4] === "m") return;
     const [, button, x, y] = mouse?.map(Number) ?? [];
     if (mouse && (button & 32) !== 0) {
-      if (!busy && !removal.pending && (button & 3) === 3) pointAt(x, y);
+      if (!busy && !picker && !removal.pending && (button & 3) === 3)
+        pointAt(x, y);
       return;
     }
     if (hover) clearHover();
@@ -572,6 +726,20 @@ export function sidebar(
       return;
     }
     issue = "";
+    if (picker) {
+      if (["\x1b", "q", "@"].includes(data)) picker = undefined;
+      else if (data === "\x03") return close();
+      else if (data === "j" || data === "\x1b[B" || button === 65)
+        picker.index = Math.min(picker.choices.length - 1, picker.index + 1);
+      else if (data === "k" || data === "\x1b[A" || button === 64)
+        picker.index = Math.max(0, picker.index - 1);
+      else if (/^[1-9]$/.test(data)) pick(Number(data) - 1);
+      else if (data === "\r" || data === " ") pick(picker.index);
+      else if (button === 0 && y >= 4 && y <= stdout.rows - 2)
+        pick(picker.offset + y - 4);
+      draw();
+      return;
+    }
     if (removal.pending && source.verify && (data === "y" || data === "Y")) {
       void confirmRemoval(data, removal.pending);
       return;
@@ -596,7 +764,8 @@ export function sidebar(
       }
       const row = rowAt(y);
       if (button === 0 && row) {
-        if (onStar(row, x)) toggleFavorite(row.task);
+        if (onPicker(row, x)) chooseMachine(row);
+        else if (onStar(row, x)) toggleFavorite(row.task);
         else {
           selected = "";
           if (onPlus(row, x)) void create(row);
@@ -634,6 +803,11 @@ export function sidebar(
           break;
         case "+":
           void create(rows.find((r) => r.key === selected));
+          break;
+        case "@":
+          chooseMachine(
+            selected ? rows.find((r) => r.key === selected) : undefined,
+          );
           break;
         case "u":
           showLimits = !showLimits;

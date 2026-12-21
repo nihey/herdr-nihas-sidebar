@@ -390,13 +390,33 @@ footer {
   font-weight: bold;
   padding-block: 4px;
 }
-.add {
+.add,
+.choose {
   position: relative;
   color: var(--sky);
   font-weight: bold;
   width: 1.55em;
   height: 1.55em;
   line-height: 1;
+}
+.destinations {
+  background: #213243;
+  padding: 0.25em 0.7em 0.55em;
+  display: flex;
+  gap: 0.6em;
+}
+.destinations button {
+  background: #385870;
+  padding: 0.3em 0.6em;
+}
+.destinations button:enabled:hover {
+  background: var(--sky);
+  color: var(--night);
+}
+.destinations button:disabled {
+  color: #b6cbd7;
+  cursor: default;
+  background: transparent;
 }
 .add:disabled {
   visibility: hidden;
@@ -414,6 +434,7 @@ footer {
   color: var(--sky);
   pointer-events: none;
 }
+.choose:hover,
 .add:enabled:hover,
 #list:not(:has(.add:hover)) .add:focus-visible {
   background: var(--sky);

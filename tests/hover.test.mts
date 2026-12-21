@@ -471,3 +471,97 @@ test("simultaneous changes favor a request, demos stay silent", (t) => {
     }
   }
 });
+
+test("the @ picker creates on the requested host and leaves quick + intact", async (t) => {
+  const { send, mouse, frame, stdout } = terminal(t);
+  const items = demo();
+  const made: string[] = [];
+  const text = () => stripVTControlCharacters(frame());
+  const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
+  sidebar(
+    {
+      read: () => items,
+      destinations: () => [
+        { label: "Desk", online: true },
+        { label: "Studio", online: true },
+        { label: "Away", online: false },
+        { label: "Laptop", online: true },
+      ],
+      focus: () => assert.fail("picker changed focus"),
+      create: (project, anchor, destination) => {
+        made.push(
+          [project, destination ?? "auto", anchor?.machine ?? "new"].join("/"),
+        );
+      },
+    },
+    true,
+  );
+  try {
+    assert.ok(text().includes("Orbit (6) + @"));
+    send(mouse(16, 4));
+    assert.ok(text().includes("Choose machine [@]"));
+    send(mouse(16, 4, 0));
+    assert.match(text(), /Orbit.*Desk.*Studio.*Away.*Offline.*Laptop/s);
+    send("3");
+    assert.deepEqual(made, []);
+    send("\x1b");
+    await new Promise<void>((resolve) => setTimeout(resolve, 45));
+    assert.match(text(), /Orbit \(6\) \+ @/);
+    stdout.columns = 30;
+    stdout.emit("resize");
+    send("jj@");
+    send("2");
+    await tick();
+    assert.deepEqual(made, ["Orbit/Studio/Studio"]);
+    send("@4");
+    await tick();
+    assert.equal(made[1], "Orbit/Laptop/new");
+    send(mouse(14, 4, 0));
+    await tick();
+    assert.equal(made[2], "Orbit/auto/Desk");
+  } finally {
+    send("\x03");
+  }
+});
+
+test("a destination coming online while choosing offers its own workspace before a mouse click", async (t) => {
+  const { send, mouse, frame } = terminal(t);
+  const items = demo();
+  let online = false;
+  const made: string[] = [];
+  let refresh!: () => void;
+  sidebar(
+    {
+      read: () =>
+        items.map((t) => ({
+          ...t,
+          offline: t.machine === "Studio" && !online,
+        })),
+      poll: (notify) => {
+        refresh = notify;
+        notify();
+      },
+      destinations: () => [
+        { label: "Desk", online: true },
+        { label: "Studio", online },
+      ],
+      focus: () => assert.fail("unexpected focus"),
+      create: (project, anchor, destination) => {
+        made.push([project, anchor?.label, destination].join("/"));
+      },
+    },
+    true,
+  );
+  try {
+    send("@");
+    assert.match(stripVTControlCharacters(frame()), /Studio · Offline/);
+    online = true;
+    refresh();
+    assert.match(stripVTControlCharacters(frame()), /Studio · orbit-api/);
+    send(mouse(9, 5, 0) + "\x1b[<0;9;5m");
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.deepEqual(made, ["Orbit/orbit-api/Studio"]);
+  } finally {
+    send("\x03");
+  }
+});

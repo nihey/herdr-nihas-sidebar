@@ -183,6 +183,12 @@ export function machinePool(machines: Machine[]) {
   }
   return {
     read,
+    destinations() {
+      return entries.map(({ machine, status }) => ({
+        label: machine.label,
+        online: status === "online" && !!machine.create,
+      }));
+    },
     poll(notify: () => void) {
       for (const entry of entries)
         if (!entry.pending) void refresh(entry).then(notify);
@@ -213,17 +219,30 @@ export function machinePool(machines: Machine[]) {
         throw new Error("Cannot verify all machines.");
       return read();
     },
-    async create(project: string, anchor?: Task) {
+    async create(project: string, anchor?: Task, destination?: string) {
       const entry =
-        anchor && multi
-          ? entries.find((e) => e.machine.label === anchor.machine)
+        destination !== undefined || (anchor && multi)
+          ? entries.find(
+              (e) => e.machine.label === (destination ?? anchor?.machine),
+            )
           : entries[0];
       if (
         !entry?.machine.create ||
         entry.status !== "online" ||
-        anchor?.offline
+        anchor?.offline ||
+        (anchor && multi && anchor.machine !== entry.machine.label)
       )
         throw new Error("Machine unavailable");
+      if (destination && !anchor) {
+        // The picker offered a new workspace. Recheck only its destination.
+        if (entry.pending) await entry.pending;
+        await refresh(entry);
+        if (
+          entry.status !== "online" ||
+          entry.rows.some((t) => t.project === project)
+        )
+          throw new Error("Destination changed");
+      }
       await entry.machine.create(project, anchor);
       active = entry.machine.label;
       if (entry.pending) await entry.pending;

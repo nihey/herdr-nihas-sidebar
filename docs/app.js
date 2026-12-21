@@ -291,14 +291,19 @@ function render() {
         add.setAttribute("aria-describedby", tip.id);
         add.append(tip);
         add.disabled = rows.every(offline);
-        add.onclick = () => {
-            const anchor = projectRows.find((t) => t.paneId === active && !offline(t)) ??
-                projectRows.find((t) => !offline(t));
-            if (!anchor)
+        function createOn(machine) {
+            if (machine === "Studio" && disconnected)
                 return;
+            const available = projectRows.filter((t) => !offline(t) && (!machine || machine === t.machine));
+            const anchor = available.find((t) => t.paneId === active) ?? available[0];
+            if (!anchor && !machine)
+                return;
+            const target = machine ?? anchor.machine;
             const id = "p" + (tasks.length + 1);
             tasks.push({
-                ...anchor,
+                ...(anchor ?? projectRows[0]),
+                machine: target,
+                label: anchor?.label ?? project,
                 paneId: id,
                 title: "Terminal " + (tasks.length + 1),
                 agent: "",
@@ -314,9 +319,39 @@ function render() {
                     list.clientHeight / 2;
             created.focus({ preventScroll: true });
             document.getElementById("result").textContent =
-                "New demo terminal · " + project + " · " + anchor.machine;
+                "New demo terminal · " + project + " · " + target;
+        }
+        add.onclick = () => createOn();
+        const choose = document.createElement("button");
+        choose.id = "choose-" + project;
+        choose.className = "choose";
+        choose.textContent = "@";
+        choose.title = "Choose machine [@]";
+        choose.setAttribute("aria-label", "Choose machine for " + project);
+        choose.setAttribute("aria-expanded", "false");
+        choose.onclick = () => {
+            const open = choose.getAttribute("aria-expanded") === "true";
+            closeChooser();
+            if (open)
+                return;
+            const menu = document.createElement("div");
+            menu.className = "destinations";
+            menu.setAttribute("role", "group");
+            menu.setAttribute("aria-label", "New terminal in " + project);
+            choose.setAttribute("aria-expanded", "true");
+            for (const [index, machine] of ["Desk", "Studio"].entries()) {
+                const option = document.createElement("button");
+                option.id = "machine-" + machine;
+                option.disabled = disconnected && machine === "Studio";
+                option.textContent =
+                    index + 1 + " " + machine + (option.disabled ? " offline" : "");
+                option.onclick = () => createOn(machine);
+                menu.append(option);
+            }
+            header.after(menu);
+            menu.querySelector("button")?.focus();
         };
-        header.append(button, add);
+        header.append(button, add, choose);
         for (const status of ["blocked", "done", "working", "idle", "shell"]) {
             const matching = rows.filter((t) => !offline(t) && t.state[0] === status);
             if (!matching.length ||
@@ -400,6 +435,12 @@ function render() {
         .querySelector("#details")
         .setAttribute("aria-pressed", String(details));
 }
+function closeChooser() {
+    const button = list.querySelector('.choose[aria-expanded="true"]');
+    list.querySelector(".destinations")?.remove();
+    button?.setAttribute("aria-expanded", "false");
+    return button;
+}
 function filter(value) {
     view = value;
     if (view !== "all")
@@ -431,6 +472,16 @@ const actions = {
             toggleStar(target);
     },
     a: () => filter("all"),
+    "@": () => {
+        const current = document.activeElement;
+        const id = current?.closest(".task")?.querySelector(".row")?.id ?? active;
+        const project = tasks.find((t) => t.paneId === id)?.project;
+        const button = current
+            ?.closest(".project")
+            ?.querySelector(".choose") ??
+            document.getElementById("choose-" + project);
+        button?.click();
+    },
     u: () => {
         showLimits = !showLimits;
         render();
@@ -460,6 +511,18 @@ root.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.altKey || event.metaKey || event.repeat)
         return;
     const key = event.key === "S" ? "S" : event.key.toLowerCase();
+    if (list.querySelector(".destinations")) {
+        if (key === "escape" || key === "@")
+            closeChooser()?.focus();
+        else if (key === "1" || key === "2")
+            document
+                .getElementById(key === "1" ? "machine-Desk" : "machine-Studio")
+                ?.click();
+        else
+            return;
+        event.preventDefault();
+        return;
+    }
     if (Object.hasOwn(actions, key)) {
         event.preventDefault();
         actions[key]();
